@@ -44,14 +44,20 @@ To let other people send requests, turn on **External access** in **App Settings
 | Other apps on the NAS, at `http://127.0.0.1:5055` | Yes | Yes |
 | Other devices on your network | No | Yes |
 
-If you turn it on, also set **Settings → General → Application URL** in Seerr to `http://<NAS IP>:5055`, so that links in notifications work.
-
 ### Other settings
 
 You find these in **App Settings → Settings → Edit** too:
 
 - **Port**: 5055 by default. Change it if another app already uses it.
 - **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+
+### Links in notifications (optional)
+
+Seerr can send a message, by email or Discord for example, when a movie is available. To add a link to the movie in that message, Seerr needs to know its own address:
+
+1. Turn on **External access**, so that the link opens on other devices.
+2. In Seerr, open **Settings → General**.
+3. In **Application URL**, enter `http://<NAS IP>:5055`, for example `http://192.168.1.20:5055`.
 
 ### Security
 
