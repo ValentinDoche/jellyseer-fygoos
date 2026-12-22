@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/jellyseer-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
-<img src="docs/screenshots/hero.png" width="860" alt="Seerr running in a FygoOS window">
+<img src="docs/screenshots/hero-3.5.2-4.png" width="860" alt="Seerr running in a FygoOS window">
 
 </div>
 
@@ -39,8 +39,8 @@ These are the default ports. Leave **Use SSL** off.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
-    <td width="50%"><img src="docs/screenshots/app-center.png" alt="Seerr in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install-3.5.2-4.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-3.5.2-4.png" alt="Seerr in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -62,8 +62,8 @@ To let other people send requests, turn on **External access** in **App Settings
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/settings.png" alt="External access and port"></td>
-    <td width="50%"><img src="docs/screenshots/settings-general.png" alt="Address in FygoOS, no port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-3.5.2-4.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general-3.5.2-4.png" alt="Address in FygoOS, no port"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
