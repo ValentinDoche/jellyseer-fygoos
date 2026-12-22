@@ -1,0 +1,67 @@
+#!/bin/bash
+. "$(dirname "$0")/common"
+
+start_seerr() {
+  pid_of seerr >/dev/null && return 0
+  port_in_use "$SEERR_PORT" && fail "Port $SEERR_PORT is already used on the NAS; Seerr needs it internally."
+  local data; data="$(data_dir)"
+  mkdir -p "$data/db" "$data/logs" || fail "Cannot write to $data."
+  # Next.js reads its build from the current folder. The URL prefix
+  # (/app/seerr) is set at build time, see patches/base-path.patch.
+  (
+    cd "${TRIM_APPDEST}/seerr" || exit 1
+    exec env NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
+      HOST=127.0.0.1 PORT="$SEERR_PORT" CONFIG_DIRECTORY="$data" \
+      nohup "$(seerr_bin)" dist/index.js
+  ) >> "${TRIM_PKGVAR}/seerr.out" 2>&1 &
+  echo $! > "${TRIM_PKGVAR}/seerr.pid"
+  for _ in $(seq 1 90); do
+    port_in_use "$SEERR_PORT" && return 0
+    kill -0 "$(cat "${TRIM_PKGVAR}/seerr.pid")" 2>/dev/null || break
+    sleep 1
+  done
+  fail "Seerr did not start. See ${TRIM_PKGVAR}/seerr.out."
+}
+
+start_gateway() {
+  pid_of gateway >/dev/null && return 0
+  nohup "$(gateway_bin)" -socket "${TRIM_APPDEST}/app.sock" \
+    -prefix /app/seerr -target "127.0.0.1:${SEERR_PORT}" -settings "${SETTINGS}" \
+    -csp enforce -unavailable "Seerr is starting, try again in a few seconds." \
+    >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
+  echo $! > "${TRIM_PKGVAR}/gateway.pid"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -S "${TRIM_APPDEST}/app.sock" ] && return 0
+    kill -0 "$(cat "${TRIM_PKGVAR}/gateway.pid")" 2>/dev/null || break
+    sleep 1
+  done
+  fail "The gateway did not start. See ${TRIM_PKGVAR}/gateway.log."
+}
+
+stop_one() {
+  local pid; pid="$(pid_of "$1")" || { rm -f "${TRIM_PKGVAR}/$1.pid"; return 0; }
+  kill -TERM "$pid"
+  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -KILL "$pid" 2>/dev/null
+  rm -f "${TRIM_PKGVAR}/$1.pid"
+}
+
+case "$1" in
+  start)
+    [ -n "$(arch)" ] || fail "Unsupported architecture: $(uname -m)."
+    mkdir -p "${TRIM_PKGVAR}"
+    drop_symlinks "${TRIM_PKGVAR}/gateway.log" "${TRIM_PKGVAR}/seerr.out"
+    start_seerr
+    start_gateway
+    ;;
+  stop)
+    stop_one gateway
+    stop_one seerr
+    ;;
+  status)
+    pid_of seerr >/dev/null && pid_of gateway >/dev/null && exit 0
+    exit 3
+    ;;
+  *) fail "Unknown command: $1" ;;
+esac
+exit 0

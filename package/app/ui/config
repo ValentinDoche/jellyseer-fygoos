@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "seerr.main": {
+      "title": "Seerr",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/seerr",
+      "gatewaySocket": "app.sock",
+      "url": "/app/seerr/",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

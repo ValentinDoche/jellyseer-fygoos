@@ -1,0 +1,30 @@
+[
+  {
+    "stepTitle": "Setup",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "Seerr opens in a FygoOS window. On first launch, connect Jellyfin, Plex or Emby. The port lets other apps on the NAS use Seerr's API; External access also opens it to your network, so other people can send requests."
+      },
+      {
+        "type": "switch",
+        "field": "wizard_port_access",
+        "label": "External access",
+        "initValue": "false"
+      },
+      {
+        "type": "text",
+        "field": "wizard_port",
+        "label": "Port",
+        "initValue": "5055",
+        "rules": [
+          { "required": true, "message": "Enter a port" },
+          {
+            "pattern": "^(102[4-9]|10[3-9][0-9]|1[1-9][0-9]{2}|[2-9][0-9]{3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$",
+            "message": "Use a port between 1024 and 65535"
+          }
+        ]
+      }
+    ]
+  }
+]

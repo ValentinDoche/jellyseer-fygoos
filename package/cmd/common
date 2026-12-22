@@ -1,0 +1,124 @@
+#!/bin/bash
+# Seerr listens on localhost only; the gateway proxy serves the FygoOS window
+# (Unix socket) and the port from the settings.
+SEERR_PORT=45055
+SETTINGS="${TRIM_PKGVAR}/settings"
+
+# Show a message to the user and abort.
+fail() { echo "$1" > "$TRIM_TEMP_LOGFILE"; exit 1; }
+
+# One package for both architectures: each Node.js is shipped, the scripts
+# pick the one for this NAS.
+arch() {
+  case "$(uname -m)" in
+    aarch64|arm64) echo arm64 ;;
+    x86_64|amd64)  echo amd64 ;;
+  esac
+}
+
+# Seerr is JavaScript (app/seerr, shared by both architectures) run by the
+# bundled Node.js.
+seerr_bin() { echo "${TRIM_APPDEST}/node-$(arch)/bin/node"; }
+gateway_bin() { echo "${TRIM_APPDEST}/bin/gateway-$(arch)"; }
+
+# Print the PID of a component if it is running and really is our binary.
+pid_of() {
+  local pid exe
+  case "$1" in
+    seerr) exe="$(seerr_bin)" ;;
+    gateway) exe="$(gateway_bin)" ;;
+  esac
+  pid="$(head -n 1 "${TRIM_PKGVAR}/$1.pid" 2>/dev/null | tr -d '[:space:]')"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  [ "$(readlink -f "/proc/${pid}/exe" 2>/dev/null)" = "$exe" ] && echo "$pid"
+}
+
+# Seerr's data (settings, database, image cache, logs) lives in the "Seerr" shared
+# folder, visible in Files. Falls back to TRIM_PKGVAR if the share is missing.
+data_dir() {
+  local d shares=()
+  IFS=: read -ra shares <<< "${TRIM_DATA_SHARE_PATHS:-}"
+  for d in "${shares[@]}" \
+    "/var/apps/${TRIM_APPNAME:-seerr}/shares/Seerr" "/var/apps/${TRIM_APPNAME:-seerr}/share/Seerr"; do
+    case "$d" in */Seerr) [ -d "$d" ] && { echo "$d"; return; } ;; esac
+  done
+  echo "${TRIM_PKGVAR}"
+}
+
+# Write stdin to a file through a temporary file in the same folder, then
+# rename it, so a symlink planted in its place is replaced, never followed.
+# Refuses a symlink; writes in place if the folder is not writable.
+safe_write() {
+  local dest="$1" tmp
+  [ -L "$dest" ] && return 1
+  tmp="$(mktemp "${dest}.XXXXXX" 2>/dev/null)" || { cat > "$dest"; return; }
+  if cat > "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$dest"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+
+# Logs are appended to: drop a symlink planted in their place.
+drop_symlinks() {
+  local f
+  for f in "$@"; do [ -L "$f" ] && rm -f "$f"; done
+  return 0
+}
+
+setting() { sed -n "s/^$1=//p" "${SETTINGS}" 2>/dev/null; }
+
+port_in_use() {
+  ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
+}
+
+# Desktop entry: a FygoOS window through the gateway, or a new browser tab on
+# the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
+# links to target/ui).
+write_entry() {
+  local port="$(setting port)" mode="window"
+  [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
+  local open
+  if [ "$mode" = "tab" ]; then
+    open="\"type\": \"url\", \"protocol\": \"http\", \"port\": \"$port\", \"url\": \"/app/seerr/\""
+  else
+    open="\"type\": \"iframe\", \"protocol\": \"\", \"gatewayPrefix\": \"/app/seerr\", \"gatewaySocket\": \"app.sock\", \"url\": \"/app/seerr/\""
+  fi
+  safe_write "${TRIM_APPDEST}/ui/config" <<JSON || fail "Cannot update the desktop entry."
+{
+  ".url": {
+    "seerr.main": {
+      "title": "Seerr",
+      "icon": "images/icon_{0}.png",
+      $open,
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}
+JSON
+}
+
+# Save the wizard values for the gateway, which re-reads them every 5 s, then
+# update the desktop entry.
+write_settings() {
+  local access="false" port="${wizard_port:-5055}" mode="window"
+  [ "${wizard_port_access:-false}" = "true" ] && access="true"
+  [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
+  case "$port" in
+    ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
+  esac
+  [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] \
+    || fail "The port must be a number between 1024 and 65535."
+  [ "$port" -ne "$SEERR_PORT" ] || fail "Port $SEERR_PORT is used internally by Seerr. Choose another one."
+
+  if ! { [ "$(setting port)" = "$port" ] && pid_of gateway >/dev/null; } \
+    && port_in_use "$port"; then
+    fail "Port $port is already used on the NAS. Choose another one."
+  fi
+
+  mkdir -p "${TRIM_PKGVAR}" \
+    && printf 'port_access=%s\nport=%s\nopen_mode=%s\n' "$access" "$port" "$mode" | safe_write "${SETTINGS}" \
+    || fail "Cannot write ${SETTINGS}."
+  write_entry
+}

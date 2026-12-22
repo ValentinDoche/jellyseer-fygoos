@@ -1,0 +1,513 @@
+diff --git a/next.config.mjs b/next.config.mjs
+index e71445b..1013251 100644
+--- a/next.config.mjs
++++ b/next.config.mjs
+@@ -2,6 +2,7 @@
+  * @type {import('next').NextConfig}
+  */
+ const nextConfig = {
++  basePath: '/app/seerr',
+   env: {
+     commitTag: process.env.COMMIT_TAG || 'local',
+     unsafeDoNotUseDemo: process.env.UNSAFE_DO_NOT_USE_DEMO,
+diff --git a/public/sw.js b/public/sw.js
+index 459985d..8cc42e4 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -6,7 +6,7 @@
+ const OFFLINE_VERSION = 5;
+ const CACHE_NAME = 'offline';
+ // Customize this with a different URL if needed.
+-const OFFLINE_URL = '/offline.html';
++const OFFLINE_URL = 'offline.html';
+ 
+ self.addEventListener('install', (event) => {
+   event.waitUntil(
+@@ -137,11 +137,11 @@ self.addEventListener(
+     event.notification.close();
+ 
+     if (event.action === 'approve') {
+-      fetch(`/api/v1/request/${notificationData.requestId}/approve`, {
++      fetch(`api/v1/request/${notificationData.requestId}/approve`, {
+         method: 'POST',
+       });
+     } else if (event.action === 'decline') {
+-      fetch(`/api/v1/request/${notificationData.requestId}/decline`, {
++      fetch(`api/v1/request/${notificationData.requestId}/decline`, {
+         method: 'POST',
+       });
+     }
+diff --git a/server/index.ts b/server/index.ts
+index cce36c9..bc94c54 100644
+--- a/server/index.ts
++++ b/server/index.ts
+@@ -171,6 +171,17 @@ app
+     if (settings.network.trustProxy) {
+       server.enable('trust proxy');
+     }
++    // FygoOS package: the API and image routes also answer under the gateway
++    // prefix; Next.js handles it for the pages (basePath). originalUrl too: the
++    // OpenAPI validator matches on it.
++    server.use((req, _res, next) => {
++      req.url = req.url.replace(
++        /^\/app\/seerr(?=\/(api|api-docs|imageproxy|avatarproxy)([/?]|$))/,
++        ''
++      );
++      req.originalUrl = req.url;
++      next();
++    });
+     server.use(cookieParser());
+     server.use(express.json());
+     server.use(express.urlencoded({ extended: true }));
+diff --git a/src/components/Blocklist/index.tsx b/src/components/Blocklist/index.tsx
+index a5c7ad6..3fb76a6 100644
+--- a/src/components/Blocklist/index.tsx
++++ b/src/components/Blocklist/index.tsx
+@@ -97,7 +97,7 @@ const Blocklist = () => {
+     // Remove the "page" query param from the URL
+     // so that the "skip" query param on line 62 is empty
+     // and the search returns results without skipping items
+-    if (router.query.page) router.replace(router.basePath);
++    if (router.query.page) router.replace(router.pathname);
+ 
+     setSearchFilter(e.target.value as string);
+   };
+diff --git a/src/components/Common/CachedImage/index.tsx b/src/components/Common/CachedImage/index.tsx
+index 8af2c72..009e62d 100644
+--- a/src/components/Common/CachedImage/index.tsx
++++ b/src/components/Common/CachedImage/index.tsx
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import useSettings from '@app/hooks/useSettings';
+ import type { ImageLoader, ImageProps } from 'next/image';
+ import Image from 'next/image';
+@@ -39,7 +40,7 @@ const CachedImage = ({ src, type, ...props }: CachedImageProps) => {
+     return null;
+   }
+ 
+-  return <Image unoptimized loader={imageLoader} src={imageUrl} {...props} />;
++  return <Image unoptimized loader={imageLoader} src={withBasePath(imageUrl)} {...props} />;
+ };
+ 
+ export default CachedImage;
+diff --git a/src/components/Layout/Sidebar/index.tsx b/src/components/Layout/Sidebar/index.tsx
+index 5da3719..9fc947b 100644
+--- a/src/components/Layout/Sidebar/index.tsx
++++ b/src/components/Layout/Sidebar/index.tsx
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import Badge from '@app/components/Common/Badge';
+ import VersionStatus from '@app/components/Layout/VersionStatus';
+ import useClickOutside from '@app/hooks/useClickOutside';
+@@ -192,7 +193,7 @@ const Sidebar = ({
+                     <div className="flex flex-shrink-0 items-center px-2">
+                       <span className="w-full px-4 text-xl text-gray-50">
+                         <Link href="/" className="relative block h-24 w-64">
+-                          <Image src="/logo_full.svg" alt="Logo" fill />
++                          <Image src={withBasePath('/logo_full.svg')} alt="Logo" fill />
+                         </Link>
+                       </span>
+                     </div>
+@@ -256,7 +257,7 @@ const Sidebar = ({
+                 <span className="w-full px-4 py-2 text-2xl text-gray-50">
+                   <Link href="/" className="relative block h-24">
+                     <Image
+-                      src="/logo_full.svg"
++                      src={withBasePath('/logo_full.svg')}
+                       alt="Logo"
+                       fill
+                       loading="eager"
+diff --git a/src/components/Login/index.tsx b/src/components/Login/index.tsx
+index 2c32149..252f6b7 100644
+--- a/src/components/Login/index.tsx
++++ b/src/components/Login/index.tsx
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import EmbyLogo from '@app/assets/services/emby-icon-only.svg';
+ import JellyfinLogo from '@app/assets/services/jellyfin-icon.svg';
+ import PlexLogo from '@app/assets/services/plex.svg';
+@@ -129,7 +130,7 @@ const Login = () => {
+           >
+             {/* eslint-disable-next-line @next/next/no-img-element */}
+             <img
+-              src="/os_icon.svg"
++              src={withBasePath('/os_icon.svg')}
+               alt={settings.currentSettings.applicationTitle}
+               className="mr-2 h-5"
+             />
+@@ -164,7 +165,7 @@ const Login = () => {
+       </div>
+       <div className="relative z-40 mt-10 flex flex-col items-center px-4 sm:mx-auto sm:w-full sm:max-w-md">
+         <div className="relative h-48 w-full max-w-full">
+-          <Image src="/logo_stacked.svg" alt="Logo" fill />
++          <Image src={withBasePath('/logo_stacked.svg')} alt="Logo" fill />
+         </div>
+       </div>
+       <div className="relative z-50 mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+diff --git a/src/components/PWAHeader/index.tsx b/src/components/PWAHeader/index.tsx
+index 320ac34..4f4a68c 100644
+--- a/src/components/PWAHeader/index.tsx
++++ b/src/components/PWAHeader/index.tsx
+@@ -1,3 +1,5 @@
++import { withBasePath } from '@app/utils/basePath';
++
+ interface PWAHeaderProps {
+   applicationTitle?: string;
+ }
+@@ -8,148 +10,148 @@ const PWAHeader = ({ applicationTitle = 'Seerr' }: PWAHeaderProps) => {
+       <link
+         rel="apple-touch-icon"
+         sizes="180x180"
+-        href="/apple-touch-icon.png"
++        href={withBasePath('/apple-touch-icon.png')}
+       />
+       <link
+         rel="icon"
+         type="image/png"
+         sizes="32x32"
+-        href="/favicon-32x32.png"
++        href={withBasePath('/favicon-32x32.png')}
+       />
+       <link
+         rel="icon"
+         type="image/png"
+         sizes="16x16"
+-        href="/favicon-16x16.png"
++        href={withBasePath('/favicon-16x16.png')}
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2048-2732.jpg"
++        href={withBasePath('/apple-splash-2048-2732.jpg')}
+         media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2732-2048.jpg"
++        href={withBasePath('/apple-splash-2732-2048.jpg')}
+         media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1668-2388.jpg"
++        href={withBasePath('/apple-splash-1668-2388.jpg')}
+         media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2388-1668.jpg"
++        href={withBasePath('/apple-splash-2388-1668.jpg')}
+         media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1536-2048.jpg"
++        href={withBasePath('/apple-splash-1536-2048.jpg')}
+         media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2048-1536.jpg"
++        href={withBasePath('/apple-splash-2048-1536.jpg')}
+         media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1668-2224.jpg"
++        href={withBasePath('/apple-splash-1668-2224.jpg')}
+         media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2224-1668.jpg"
++        href={withBasePath('/apple-splash-2224-1668.jpg')}
+         media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1620-2160.jpg"
++        href={withBasePath('/apple-splash-1620-2160.jpg')}
+         media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2160-1620.jpg"
++        href={withBasePath('/apple-splash-2160-1620.jpg')}
+         media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1284-2778.jpg"
++        href={withBasePath('/apple-splash-1284-2778.jpg')}
+         media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2778-1284.jpg"
++        href={withBasePath('/apple-splash-2778-1284.jpg')}
+         media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1170-2532.jpg"
++        href={withBasePath('/apple-splash-1170-2532.jpg')}
+         media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2532-1170.jpg"
++        href={withBasePath('/apple-splash-2532-1170.jpg')}
+         media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1125-2436.jpg"
++        href={withBasePath('/apple-splash-1125-2436.jpg')}
+         media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2436-1125.jpg"
++        href={withBasePath('/apple-splash-2436-1125.jpg')}
+         media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1242-2688.jpg"
++        href={withBasePath('/apple-splash-1242-2688.jpg')}
+         media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2688-1242.jpg"
++        href={withBasePath('/apple-splash-2688-1242.jpg')}
+         media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-828-1792.jpg"
++        href={withBasePath('/apple-splash-828-1792.jpg')}
+         media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1792-828.jpg"
++        href={withBasePath('/apple-splash-1792-828.jpg')}
+         media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1242-2208.jpg"
++        href={withBasePath('/apple-splash-1242-2208.jpg')}
+         media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-2208-1242.jpg"
++        href={withBasePath('/apple-splash-2208-1242.jpg')}
+         media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-750-1334.jpg"
++        href={withBasePath('/apple-splash-750-1334.jpg')}
+         media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1334-750.jpg"
++        href={withBasePath('/apple-splash-1334-750.jpg')}
+         media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-640-1136.jpg"
++        href={withBasePath('/apple-splash-640-1136.jpg')}
+         media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+       />
+       <link
+         rel="apple-touch-startup-image"
+-        href="/apple-splash-1136-640.jpg"
++        href={withBasePath('/apple-splash-1136-640.jpg')}
+         media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)"
+       />
+       <meta
+@@ -158,7 +160,7 @@ const PWAHeader = ({ applicationTitle = 'Seerr' }: PWAHeaderProps) => {
+       />
+       <link
+         rel="manifest"
+-        href="/site.webmanifest"
++        href={withBasePath('/site.webmanifest')}
+         crossOrigin="use-credentials"
+       />
+       <meta name="apple-mobile-web-app-title" content={applicationTitle} />
+diff --git a/src/components/ResetPassword/RequestResetLink.tsx b/src/components/ResetPassword/RequestResetLink.tsx
+index 9bebb8b..cae2cf6 100644
+--- a/src/components/ResetPassword/RequestResetLink.tsx
++++ b/src/components/ResetPassword/RequestResetLink.tsx
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import Button from '@app/components/Common/Button';
+ import ImageFader from '@app/components/Common/ImageFader';
+ import PageTitle from '@app/components/Common/PageTitle';
+@@ -57,7 +58,7 @@ const ResetPassword = () => {
+       </div>
+       <div className="relative z-40 mt-10 flex flex-col items-center px-4 sm:mx-auto sm:w-full sm:max-w-md">
+         <div className="relative h-48 w-full max-w-full">
+-          <Image src="/logo_stacked.svg" alt="Logo" fill />
++          <Image src={withBasePath('/logo_stacked.svg')} alt="Logo" fill />
+         </div>
+         <h2 className="mt-12 text-center text-3xl font-extrabold leading-9 text-gray-100">
+           {intl.formatMessage(messages.resetpassword)}
+diff --git a/src/components/ResetPassword/index.tsx b/src/components/ResetPassword/index.tsx
+index 57053e9..1812125 100644
+--- a/src/components/ResetPassword/index.tsx
++++ b/src/components/ResetPassword/index.tsx
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import Button from '@app/components/Common/Button';
+ import ImageFader from '@app/components/Common/ImageFader';
+ import SensitiveInput from '@app/components/Common/SensitiveInput';
+@@ -67,7 +68,7 @@ const ResetPassword = () => {
+       </div>
+       <div className="relative z-40 mt-10 flex flex-col items-center px-4 sm:mx-auto sm:w-full sm:max-w-md">
+         <div className="relative h-48 w-full max-w-full">
+-          <Image src="/logo_stacked.svg" alt="Logo" fill />
++          <Image src={withBasePath('/logo_stacked.svg')} alt="Logo" fill />
+         </div>
+         <h2 className="mt-12 text-center text-3xl font-extrabold leading-9 text-gray-100">
+           {intl.formatMessage(messages.resetpassword)}
+diff --git a/src/components/ServiceWorkerSetup/index.tsx b/src/components/ServiceWorkerSetup/index.tsx
+index 929580a..fed72a0 100644
+--- a/src/components/ServiceWorkerSetup/index.tsx
++++ b/src/components/ServiceWorkerSetup/index.tsx
+@@ -1,5 +1,6 @@
+ /* eslint-disable no-console */
+ 
++import { withBasePath } from '@app/utils/basePath';
+ import useSettings from '@app/hooks/useSettings';
+ import { useUser } from '@app/hooks/useUser';
+ import { verifyAndResubscribePushSubscription } from '@app/utils/pushSubscriptionHelpers';
+@@ -12,7 +13,7 @@ const ServiceWorkerSetup = () => {
+   useEffect(() => {
+     if ('serviceWorker' in navigator && user?.id) {
+       navigator.serviceWorker
+-        .register('/sw.js')
++        .register(withBasePath('/sw.js'))
+         .then(async (registration) => {
+           console.log(
+             '[SW] Registration successful, scope is:',
+diff --git a/src/components/Setup/index.tsx b/src/components/Setup/index.tsx
+index dbf2f65..5bba61f 100644
+--- a/src/components/Setup/index.tsx
++++ b/src/components/Setup/index.tsx
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import EmbyLogo from '@app/assets/services/emby.svg';
+ import JellyfinLogo from '@app/assets/services/jellyfin.svg';
+ import PlexLogo from '@app/assets/services/plex.svg';
+@@ -130,7 +131,7 @@ const Setup = () => {
+       </div>
+       <div className="relative z-40 px-4 sm:mx-auto sm:w-full sm:max-w-4xl">
+         <div className="relative mb-10 h-48 max-w-full sm:mx-auto sm:h-64 sm:max-w-md">
+-          <Image src="/logo_stacked.svg" alt="Logo" fill />
++          <Image src={withBasePath('/logo_stacked.svg')} alt="Logo" fill />
+         </div>
+         <AppDataWarning />
+         <nav className="relative z-50">
+diff --git a/src/context/UserContext.tsx b/src/context/UserContext.tsx
+index bd07989..7635af8 100644
+--- a/src/context/UserContext.tsx
++++ b/src/context/UserContext.tsx
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import type { User } from '@app/hooks/useUser';
+ import { useUser } from '@app/hooks/useUser';
+ import { useRouter } from 'next/dist/client/router';
+@@ -29,7 +30,7 @@ export const UserContext = ({ initialUser, children }: UserContextProps) => {
+       !routing.current
+     ) {
+       routing.current = true;
+-      location.href = '/login';
++      location.href = withBasePath('/login');
+     }
+   }, [router, user, error]);
+ 
+diff --git a/src/pages/_app.tsx b/src/pages/_app.tsx
+index e11bf14..3f30a1a 100644
+--- a/src/pages/_app.tsx
++++ b/src/pages/_app.tsx
+@@ -1,3 +1,4 @@
++import { BASE_PATH, withBasePath } from '@app/utils/basePath';
+ import Layout from '@app/components/Layout';
+ import LoadingBar from '@app/components/LoadingBar';
+ import PWAHeader from '@app/components/PWAHeader';
+@@ -25,6 +26,11 @@ import { Toaster } from 'react-hot-toast';
+ import { IntlProvider } from 'react-intl';
+ import { SWRConfig } from 'swr';
+ 
++// The server side calls the local API with full URLs.
++if (typeof window !== 'undefined') {
++  axios.defaults.baseURL = BASE_PATH;
++}
++
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+ const loadLocaleData = (locale: AvailableLocale): Promise<any> => {
+   switch (locale) {
+@@ -279,7 +285,7 @@ CoreApp.getInitialProps = async (initialProps) => {
+     if (!initialized) {
+       if (!router.pathname.match(/(setup|login\/plex)/)) {
+         ctx.res.writeHead(307, {
+-          Location: '/setup',
++          Location: withBasePath('/setup'),
+         });
+         ctx.res.end();
+       }
+@@ -299,7 +305,7 @@ CoreApp.getInitialProps = async (initialProps) => {
+ 
+         if (router.pathname.match(/(setup|login)/)) {
+           ctx.res.writeHead(307, {
+-            Location: '/',
++            Location: withBasePath('/'),
+           });
+           ctx.res.end();
+         }
+@@ -309,7 +315,7 @@ CoreApp.getInitialProps = async (initialProps) => {
+         // before anything actually renders
+         if (!router.pathname.match(/(login|setup|resetpassword)/)) {
+           ctx.res.writeHead(307, {
+-            Location: '/login',
++            Location: withBasePath('/login'),
+           });
+           ctx.res.end();
+         }
+diff --git a/src/utils/basePath.ts b/src/utils/basePath.ts
+new file mode 100644
+index 0000000..f31272d
+--- /dev/null
++++ b/src/utils/basePath.ts
+@@ -0,0 +1,6 @@
++// FygoOS package: Seerr runs under the gateway prefix (see next.config.mjs).
++export const BASE_PATH = '/app/seerr';
++
++/** Prefix a root-relative URL; Next.js only does it for links and routes. */
++export const withBasePath = (url: string): string =>
++  url.startsWith('/') && !url.startsWith('//') ? `${BASE_PATH}${url}` : url;
+diff --git a/src/utils/plex.ts b/src/utils/plex.ts
+index 5448eff..9f1c3e9 100644
+--- a/src/utils/plex.ts
++++ b/src/utils/plex.ts
+@@ -1,3 +1,4 @@
++import { withBasePath } from '@app/utils/basePath';
+ import axios from 'axios';
+ import Bowser from 'bowser';
+ 
+@@ -208,7 +209,7 @@ class PlexOAuth {
+ 
+     //Set url to login/plex/loading so browser doesn't block popup
+     const newWindow = window.open(
+-      '/login/plex/loading',
++      withBasePath('/login/plex/loading'),
+       title,
+       'scrollbars=yes, width=' +
+         w +

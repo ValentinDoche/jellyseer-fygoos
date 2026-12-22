@@ -1,0 +1,18 @@
+[
+  {
+    "stepTitle": "Uninstall Seerr",
+    "items": [
+      {
+        "type": "radio",
+        "field": "wizard_delete_data",
+        "label": "Seerr data",
+        "helpText": "Your settings, users, requests and database.",
+        "initValue": "false",
+        "options": [
+          { "label": "Keep it for a future reinstall", "value": "false" },
+          { "label": "Delete it (cannot be undone)", "value": "true" }
+        ]
+      }
+    ]
+  }
+]
