@@ -52,6 +52,13 @@ jobs:
           echo "$FNPACK_SHA256  fnpack" | sha256sum -c -
           sudo install -m 0755 fnpack /usr/local/bin/fnpack
 
+      # Anonymous requests to the GitHub API are refused when the runner's shared
+      # address made too many. curl sends this token to api.github.com only.
+      - name: Sign in to the GitHub API
+        run: |
+          (umask 077 && echo "machine api.github.com login x-access-token password ${{ github.token }}" > ~/.netrc)
+          echo netrc > ~/.curlrc
+
       - name: Build
         run: FNPACK=/usr/local/bin/fnpack bash build.sh
 
