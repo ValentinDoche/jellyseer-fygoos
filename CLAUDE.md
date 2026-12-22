@@ -21,6 +21,7 @@ Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo 
 - Seerr publishes no binaries, only Docker images: `build.sh` fetches `SEERR_COMMIT` (the tag's commit, checked against the manifest version), applies `patches/base-path.patch`, runs `pnpm build`, then installs the production dependencies.
 - `build.sh` runs on Linux x86-64 only (WSL, CI): it builds with the Node.js it ships (`NODE_VERSION`, the one of Seerr's `Dockerfile`, checked against nodejs.org's `SHASUMS256.txt`).
 - `node_modules` is flat (`node-linker=hoisted`) so the package has no symlinks, and holds the native modules of both architectures: sharp (`@img/*`), bcrypt (`prebuilds/`), sqlite3 (`compiled/<node version>/linux/<cpu>/`, a path the `bindings` module searches; checked against the GitHub asset `digest`).
+- Turbopack loads packages through symlinks in `.next/node_modules`: `tools/next-links.mjs` rewrites them for the flat layout into `app/seerr/links`, `cmd/main` creates them at start. Without them every page answers 500.
 - `COMMIT_TAG` (build) and `committag.json` must hold the same value, or the UI asks to reload.
 - `.github/workflows/check-upstream.yml`: every 8 h, opens an issue when `seerr-team/seerr` has a newer release.
 

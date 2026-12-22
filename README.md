@@ -35,6 +35,8 @@ The FygoOS window doesn't use a port: it goes through FygoOS itself, at `/app/se
 | **Off** (default) | Yes, at `http://127.0.0.1:5055/app/seerr` | No, the port is closed to them |
 | **On** | Yes | Yes, at `http://<NAS IP>:5055/` |
 
+Seerr itself listens on another port, 45055, reserved for the package: it never answers outside the NAS, even with External access on. You don't need it.
+
 With External access on, you can also choose whether the desktop icon opens a FygoOS window or a new browser tab.
 
 Seerr's URL prefix is `/app/seerr`; requests without it get it added, so `http://<NAS IP>:<port>/` works too. For links in notifications, set **Settings → General → Application URL** to the address your users open, with the prefix: `http://<NAS IP>:<port>/app/seerr`.
@@ -79,6 +81,7 @@ Seerr can't listen on a Unix socket, which the FygoOS gateway needs, and has no 
 | `package/wizard/` | Install, settings and uninstall forms. |
 | `package/app/ui/config` | Desktop entry using the FygoOS gateway (`/app/seerr`). |
 | `tests/integration.sh` | Installs and runs the built package, then checks the socket, port, URL prefix, External access and desktop entry. |
+| `tools/next-links.mjs` | Lists the links Next.js needs to its modules; `cmd/main` creates them. |
 | `tools/fixperms.py` | Sets file owners and modes in the `.fpk`. |
 
 ## Credits

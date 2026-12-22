@@ -104,13 +104,18 @@ rm -rf "$sqlite/build" "$sqlite/deps" "$sqlite/src"
   ts-node typescript ace-builds/src-noconflict ace-builds/src ace-builds/src-min \
   country-flag-icons/react country-flag-icons/string country-flag-icons/1x1 @heroicons/react/16)
 rm -rf "$src/.next/cache" "$src/.next/dev"
+find "$deps/node_modules" -name .bin -type d -prune -exec rm -rf {} +
+# cmd/main creates these links (see tools/next-links.mjs).
+node "$root/tools/next-links.mjs" "$src" "$deps" > "$app/links"
+echo "$(wc -l < "$app/links") Next.js links"
 mv "$deps/node_modules" "$app/node_modules"
 mv "$src/.next" "$src/dist" "$src/public" "$app/"
 cp "$src/package.json" "$src/next.config.mjs" "$src/seerr-api.yml" "$app/"
 cp "$src/LICENSE" "$stage/app/licenses/Seerr-LICENSE"
 echo "{\"commitTag\": \"$SEERR_COMMIT\"}" > "$app/committag.json"
 find "$app" -name '*.map' -type f -delete
-if find "$app" -type l | grep -q .; then echo "Symlinks left in the package:" >&2; find "$app" -type l | head >&2; exit 1; fi
+links="$(find "$app" -type l)"
+[ -z "$links" ] || { echo "Symlinks left in the package:" >&2; echo "$links" >&2; exit 1; }
 for f in @img/sharp-linux-arm64 @img/sharp-linux-x64 @img/sharp-libvips-linux-arm64 @img/sharp-libvips-linux-x64 \
   bcrypt/prebuilds/linux-arm64 bcrypt/prebuilds/linux-x64; do
   [ -d "$app/node_modules/$f" ] || { echo "Missing native module: $f" >&2; exit 1; }

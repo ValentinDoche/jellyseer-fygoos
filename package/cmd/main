@@ -6,6 +6,13 @@ start_seerr() {
   port_in_use "$SEERR_PORT" && fail "Port $SEERR_PORT is already used on the NAS; Seerr needs it internally."
   local data; data="$(data_dir)"
   mkdir -p "$data/db" "$data/logs" || fail "Cannot write to $data."
+  # Links that Next.js needs to its modules (made by build.sh, a package cannot
+  # hold symlinks).
+  local link target
+  while IFS=$'\t' read -r link target; do
+    mkdir -p "${TRIM_APPDEST}/seerr/$(dirname "$link")" \
+      && ln -sfn "$target" "${TRIM_APPDEST}/seerr/$link" || fail "Cannot create $link."
+  done < "${TRIM_APPDEST}/seerr/links"
   # Next.js reads its build from the current folder. The URL prefix
   # (/app/seerr) is set at build time, see patches/base-path.patch.
   (
