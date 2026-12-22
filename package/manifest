@@ -1,9 +1,10 @@
 appname=seerr
-version=3.5.2-3
+version=3.5.2-4
 display_name=Seerr
 desc=<p>Media requests and discovery for Jellyfin, Plex and Emby (formerly Jellyseerr): your users ask for movies and series, Radarr and Sonarr get them.</p><p><br><a href="https://github.com/ValentinDoche/jellyseer-fygoos">Package repository</a></p>
 source=thirdparty
 platform=all
+os_min_version=1.2.1010
 maintainer=Seerr
 maintainer_url=https://seerr.dev
 distributor=ValentinD
