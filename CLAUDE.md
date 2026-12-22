@@ -52,6 +52,7 @@ bash tests/integration.sh
 
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up only processes you start.
 - CSP: test pages in a browser on the WSL port and look for `csp` lines in `gateway.log`.
+- CI runs the integration test on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`); both must pass before a release.
 - Final test on nas01 by the user before a release.
 
 ## README
