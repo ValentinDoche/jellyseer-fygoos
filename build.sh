@@ -21,6 +21,8 @@ PKG_VERSION="$(sed -n 's/^version=//p' package/manifest)"
 VERSION="${PKG_VERSION%-*}"
 SEERR_COMMIT=18a90b4ed962cc56abc9087e305da5c18a3c7275 # tag v3.5.2
 NODE_VERSION=22.23.5 # the one of Seerr's Dockerfile
+ZIG_VERSION=0.17.1 # compiles sqlite3
+ZIG_SHA256=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
 
 CACHE="$root/.cache/$VERSION"
 WORK="${WORK:-$root/.build}"
@@ -35,16 +37,6 @@ fetch() { # url, file
   curl -fsSL --retry 3 "$1" -o "$CACHE/$2.part"
   mv "$CACHE/$2.part" "$CACHE/$2"
 }
-# SHA-256 that GitHub publishes for a release asset.
-digest() { # release.json, asset
-  python -I - "$1" "$2" <<'PY'
-import json, sys
-for a in json.load(open(sys.argv[1], encoding="utf-8"))["assets"]:
-    if a["name"] == sys.argv[2]:
-        print(a["digest"].split(":", 1)[1])
-PY
-}
-
 cp -r package/. "$stage/"
 app="$stage/app/seerr"
 mkdir -p "$stage/app/bin" "$stage/app/licenses" "$app"
@@ -83,20 +75,33 @@ cp "$src/package.json" "$src/pnpm-lock.yaml" "$src/.npmrc" "$deps/"
 (cd "$deps" && pnpm install --prod --frozen-lockfile --ignore-scripts \
   --config.node-linker=hoisted --os=linux --cpu=x64 --cpu=arm64 --libc=glibc)
 
-# sqlite3 is found by the "bindings" module in compiled/<node>/<os>/<cpu>.
+# sqlite3 is found by the "bindings" module in compiled/<node>/<os>/<cpu>. Its
+# prebuilt binaries need glibc 2.38 and FygoOS has an older one: compile the
+# same sources with Zig, which targets a chosen glibc for both architectures.
+# Options from sqlite3's binding.gyp and deps/sqlite3.gyp.
 sqlite="$deps/node_modules/sqlite3"
-sqlite_version="$(node -p "require('$sqlite/package.json').version")"
-fetch "https://api.github.com/repos/TryGhost/node-sqlite3/releases/tags/v$sqlite_version" "sqlite3-$sqlite_version.json"
+file="zig-x86_64-linux-$ZIG_VERSION.tar.xz"
+fetch "https://ziglang.org/download/$ZIG_VERSION/$file" "$file"
+echo "$ZIG_SHA256  $CACHE/$file" | sha256sum -c --quiet -
+rm -rf "$WORK/zig" "$WORK/sqlite" && mkdir "$WORK/zig" "$WORK/sqlite"
+tar -xJf "$CACHE/$file" -C "$WORK/zig" --strip-components=1
+tar -xzf "$sqlite"/deps/sqlite-autoconf-*.tar.gz -C "$WORK/sqlite" --strip-components=1
+napi="$(cd "$sqlite" && node -p 'require("node-addon-api").include_dir')"
+napi="$(cd "$sqlite" && realpath "$napi")"
+options=(-O2 -fPIC -DNDEBUG -D_REENTRANT=1 -DSQLITE_THREADSAFE=1 -DHAVE_USLEEP=1
+  -DSQLITE_ENABLE_FTS3 -DSQLITE_ENABLE_FTS4 -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_RTREE
+  -DSQLITE_ENABLE_DBSTAT_VTAB=1 -DSQLITE_ENABLE_MATH_FUNCTIONS)
 for cpu in arm64 x64; do
-  file="sqlite3-v$sqlite_version-napi-v6-linux-$cpu.tar.gz"
-  fetch "https://github.com/TryGhost/node-sqlite3/releases/download/v$sqlite_version/$file" "$file"
-  sum="$(digest "$CACHE/sqlite3-$sqlite_version.json" "$file")"
-  [ -n "$sum" ] || { echo "No digest for $file" >&2; exit 1; }
-  echo "$sum  $CACHE/$file" | sha256sum -c --quiet -
+  case "$cpu" in arm64) target=aarch64-linux-gnu.2.28 ;; x64) target=x86_64-linux-gnu.2.28 ;; esac
   dir="$sqlite/compiled/$NODE_VERSION/linux/$cpu"
   mkdir -p "$dir"
-  tar -xzf "$CACHE/$file" -C "$dir" --strip-components=2 build/Release/node_sqlite3.node
+  "$WORK/zig/zig" cc -target "$target" "${options[@]}" -c "$WORK/sqlite/sqlite3.c" -o "$WORK/sqlite/$cpu.o"
+  "$WORK/zig/zig" c++ -target "$target" "${options[@]}" -std=c++17 -shared -s -fvisibility=hidden \
+    -DNAPI_VERSION=6 -DNAPI_DISABLE_CPP_EXCEPTIONS=1 -DBUILDING_NODE_EXTENSION \
+    -I"$WORK/node/include/node" -I"$napi" -I"$WORK/sqlite" \
+    "$sqlite"/src/*.cc "$WORK/sqlite/$cpu.o" -o "$dir/node_sqlite3.node"
 done
+rm -rf "$WORK/zig" "$WORK/sqlite"
 rm -rf "$sqlite/build" "$sqlite/deps" "$sqlite/src"
 
 # What Seerr's Dockerfile leaves out too: build tools, unused icons, maps.
@@ -120,6 +125,13 @@ for f in @img/sharp-linux-arm64 @img/sharp-linux-x64 @img/sharp-libvips-linux-ar
   bcrypt/prebuilds/linux-arm64 bcrypt/prebuilds/linux-x64; do
   [ -d "$app/node_modules/$f" ] || { echo "Missing native module: $f" >&2; exit 1; }
 done
+
+# FygoOS is based on Debian 12: nothing may need a glibc newer than 2.36.
+while read -r f; do
+  need="$(grep -aohE 'GLIBC_2\.[0-9]+' "$f" | sort -uV | tail -n 1 || true)"
+  [ "$(printf '%s\nGLIBC_2.36\n' "$need" | sort -V | tail -n 1)" = GLIBC_2.36 ] \
+    || { echo "$f needs $need, FygoOS has an older glibc" >&2; exit 1; }
+done < <(find "$stage/app" -type f \( -name '*.node' -o -name '*.so*' -o -name node \))
 
 for arch in arm64 amd64; do
   (cd src && CGO_ENABLED=0 GOOS=linux GOARCH=$arch \
