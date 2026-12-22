@@ -7,6 +7,7 @@
 [Seerr](https://seerr.dev) (formerly Jellyseerr) lets the people who use your Jellyfin, Plex or Emby server ask for movies and series. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/jellyseer-fygoos?include_prereleases&label=release)](../../releases/latest)
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
 </div>
 
