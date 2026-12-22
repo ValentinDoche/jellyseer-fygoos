@@ -13,7 +13,8 @@
 ## Features
 
 - Opens in a window on the FygoOS desktop, for administrators.
-- Closed to your network by default. You choose whether to open it to other devices.
+- Closed to your network by default.
+- Can be opened to other devices, so that people can send requests from their phone or computer.
 - Works on ARM64 and x86-64 NAS, with the same package.
 - Keeps its data in a `Seerr` shared folder, visible in Files.
 
@@ -43,9 +44,14 @@ To let other people send requests, turn on **External access** in **App Settings
 | Other apps on the NAS, at `http://127.0.0.1:5055` | Yes | Yes |
 | Other devices on your network | No | Yes |
 
-In the same settings, you can change the port (5055) and choose whether the desktop icon opens a window or a new browser tab. The new tab needs External access.
+If you turn it on, also set **Settings → General → Application URL** in Seerr to `http://<NAS IP>:5055`, so that links in notifications work.
 
-If you turn on External access, also set **Settings → General → Application URL** in Seerr to `http://<NAS IP>:5055`, so that links in notifications work.
+### Other settings
+
+You find these in **App Settings → Settings → Edit** too:
+
+- **Port**: 5055 by default. Change it if another app already uses it.
+- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
 
 ### Security
 
