@@ -6,7 +6,9 @@ Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo 
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (`.gitattributes`; scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/seerr.fpk` only if everything passes. Before the user's test on nas01, tag `v<version>-PREVIEW`: CI publishes `seerr-<version>-PREVIEW.fpk` as a pre-release.
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/seerr.fpk` only if everything passes. No previews: a version goes straight to a release.
+- Release notes: a `## <version>` section on top of `CHANGELOG.md`, published as is; a missing or malformed one stops the release. First line: the upstream version with a link to its release notes. Then `### Features`, `### Fixes`, `### Core` (upstream app update, gateway-fygoos) and `### CI/CD` (only when the build, test or release process changes, not the tests a version went through), in this order, only those with entries. One change per line, short and professional, ending with a link to the commit that makes it: `- Change. ([abc1234](https://github.com/<owner>/<repo>/commit/abc1234))`. List what changed since the last release, never a loose paragraph. `changelog` in the manifest (shown in the App Center): the same Features, Fixes and Core in one line.
+- gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `.build/` (staging), `*.fpk`.
 
@@ -20,7 +22,7 @@ Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo 
 
 - Seerr publishes no binaries, only Docker images: `build.sh` fetches `SEERR_COMMIT` (the tag's commit, checked against the manifest version), applies `patches/base-path.patch`, runs `pnpm build`, then installs the production dependencies.
 - `build.sh` runs on Linux x86-64 only (WSL, CI): it builds with the Node.js it ships (`NODE_VERSION`, the one of Seerr's `Dockerfile`, checked against nodejs.org's `SHASUMS256.txt`).
-- `node_modules` is flat (`node-linker=hoisted`) so the package has no symlinks, and holds the native modules of both architectures: sharp (`@img/*`), bcrypt (`prebuilds/`), sqlite3 (`compiled/<node version>/linux/<cpu>/`, a path the `bindings` module searches; checked against the GitHub asset `digest`).
+- `node_modules` is flat (`node-linker=hoisted`) so the package has no symlinks, and holds the native modules of both architectures: sharp (`@img/*`), bcrypt (`prebuilds/`), sqlite3 (`compiled/<node version>/linux/<cpu>/`, a path the `bindings` module searches). sqlite3 6 prebuilt binaries need glibc 2.38, too new for FygoOS (Debian 12): `build.sh` compiles it with Zig (pinned, SHA-256) for glibc 2.28, and stops if any native file needs more than glibc 2.36.
 - Turbopack loads packages through symlinks in `.next/node_modules`: `tools/next-links.mjs` rewrites them for the flat layout into `app/seerr/links`, `cmd/main` creates them at start. Without them every page answers 500.
 - `COMMIT_TAG` (build) and `committag.json` must hold the same value, or the UI asks to reload.
 - `.github/workflows/check-upstream.yml`: every 8 h, opens an issue when `seerr-team/seerr` has a newer release.
@@ -54,8 +56,8 @@ bash tests/integration.sh
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up only processes you start.
 - CSP: test pages in a browser on the WSL port and look for `csp` lines in `gateway.log`.
 - CI runs the integration test on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`); both must pass before a release.
-- Final test on nas01 by the user before a release.
+- CI tests on FygoOS in an x86-64 VM: install on 1.2.1010 (`os_min_version`), then on the latest FygoOS a new install, the upgrade from the previous release, the window, the port, External access. Screens: artifact `fygoos-screens`.
 
 ## README
 
-Written for the person who installs the app: plain words, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release and Ko-fi badges only, screenshots in `docs/screenshots/` provided by the user. Sections: Features, Install, Who can open Seerr, Updates, For developers (Build, How it works), Credits.
+Written for the person who installs the app: plain words, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release and Ko-fi badges only. Every image in `docs/screenshots/` is taken on FygoOS and renewed by each release (`hero` is the app window on `background.png`, the bare FygoOS desktop); a missing one blocks the release. Sections: Features, Install, Who can open Seerr, Updates, For developers (Build, How it works), Credits.

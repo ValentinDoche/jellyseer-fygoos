@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=seerr.main
 checkport=false
 ctl_stop=true
-changelog=First release: Seerr 3.5.2 (release notes: https://github.com/seerr-team/seerr/releases/tag/v3.5.2).
+changelog=Seerr 3.5.2. Features: Seerr in a FygoOS window, one package for ARM64 and x86-64. Port for the other apps on the NAS, optional External access. Fixes: Seerr starts on FygoOS: its SQLite module needed newer system libraries. Installation on FygoOS 1.2.1010, which refused the package. External access is shown as off in the install form when it is off. Pages load correctly in the FygoOS window.

@@ -6,8 +6,10 @@
 
 [Seerr](https://seerr.dev) (formerly Jellyseerr) lets the people who use your Jellyfin, Plex or Emby server ask for movies and series. This package installs it on FygoOS (fnOS), without Docker.
 
-[![Release](https://img.shields.io/github/v/release/ValentinDoche/jellyseer-fygoos?include_prereleases&label=release)](../../releases/latest)
+[![Release](https://img.shields.io/github/v/release/ValentinDoche/jellyseer-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
+
+<img src="docs/screenshots/hero.png" width="860" alt="Seerr running in a FygoOS window">
 
 </div>
 
@@ -21,7 +23,9 @@
 
 ## Install
 
-1. Download the `.fpk` file from the [releases](../../releases).
+You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
+
+1. Download the `.fpk` file from the [latest release](../../releases/latest).
 2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
 3. Open **Seerr** from the desktop and connect your Jellyfin, Plex or Emby server.
 4. In Seerr, open **Settings → Services** and add Radarr and Sonarr. If you use [radarr-fygoos](https://github.com/ValentinDoche/radarr-fygoos) and [sonarr-fygoos](https://github.com/ValentinDoche/sonarr-fygoos), fill in:
@@ -32,6 +36,17 @@
 | Sonarr | `127.0.0.1` | `8989` | `/app/sonarr` |
 
 These are the default ports. Leave **Use SSL** off.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center.png" alt="Seerr in the App Center"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Install form</sub></td>
+    <td align="center"><sub>Seerr in the App Center</sub></td>
+  </tr>
+</table>
 
 ## Who can open Seerr
 
@@ -44,6 +59,17 @@ To let other people send requests, turn on **External access** in **App Settings
 | FygoOS desktop | Yes | Yes |
 | Other apps on the NAS, at `http://127.0.0.1:5055` | Yes | Yes |
 | Other devices on your network | No | Yes |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general.png" alt="Address in FygoOS, no port"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>External access and port</sub></td>
+    <td align="center"><sub>Address in FygoOS, no port</sub></td>
+  </tr>
+</table>
 
 ### Other settings
 
