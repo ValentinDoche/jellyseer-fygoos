@@ -40,12 +40,12 @@ To let other people send requests, turn on **External access** in **App Settings
 | | External access off | External access on |
 |---|---|---|
 | FygoOS desktop | Yes | Yes |
-| Other apps on the NAS | Yes | Yes |
+| Other apps on the NAS, at `http://127.0.0.1:5055` | Yes | Yes |
 | Other devices on your network | No | Yes |
 
 In the same settings, you can change the port (5055) and choose whether the desktop icon opens a window or a new browser tab. The new tab needs External access.
 
-If you turn on External access, also set **Settings → General → Application URL** in Seerr to `http://<NAS IP>:5055/app/seerr`, so that links in notifications work.
+If you turn on External access, also set **Settings → General → Application URL** in Seerr to `http://<NAS IP>:5055`, so that links in notifications work.
 
 ### Security
 
@@ -76,7 +76,7 @@ Two programs run on the NAS:
 1. **Seerr**, on port 45055. This port only answers on the NAS itself, even with External access on.
 2. **The gateway** ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)), which receives the visits from the FygoOS window and from port 5055, and passes them to Seerr.
 
-FygoOS serves the app under `/app/seerr`, which Seerr doesn't support. `patches/base-path.patch` adds it.
+FygoOS serves the app under `/app/seerr`, which Seerr doesn't support. `patches/base-path.patch` adds it. On port 5055, the gateway adds `/app/seerr` by itself.
 
 | Path | Content |
 |---|---|
