@@ -58,4 +58,4 @@ bash tests/integration.sh
 
 ## README
 
-Icon, title, one sentence, release badge only, screenshots in `docs/screenshots/` provided by the user. Sections: Features, Install, Port and external access, Updates, Build, How it works, Credits.
+Written for the person who installs the app: plain words, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only, screenshots in `docs/screenshots/` provided by the user. Sections: Features, Install, Who can open Seerr, Updates, For developers (Build, How it works), Credits.
