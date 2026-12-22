@@ -9,8 +9,10 @@ PKG="${1:-dist/seerr.fpk}"
 W="$(mktemp -d)"
 fails=0
 
+# In GitHub Actions, also show the failure on the run's page.
+note() { [ -z "${GITHUB_ACTIONS:-}" ] || echo "::error::$(echo "$1" | head -c 3000 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; }
 check() { # name, expected (regex), actual
-  if [[ "$3" =~ ^($2)$ ]]; then echo "ok   $1 ($3)"; else echo "FAIL $1: got '$3', want '$2'"; fails=$((fails + 1)); fi
+  if [[ "$3" =~ ^($2)$ ]]; then echo "ok   $1 ($3)"; else echo "FAIL $1: got '$3', want '$2'"; fails=$((fails + 1)); note "FAIL $1: got '$3', want '$2'"; fi
 }
 code() { curl -s -m 5 -o /dev/null -w '%{http_code}' "$@"; }
 sock() { code --unix-socket "$W/app/app.sock" "$@"; }
@@ -32,7 +34,7 @@ check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
 
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
-r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || dump
+r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || { dump; note "$(dump | tail -n 40)"; }
 check status 0 "$(cmd main status)"
 sleep 2
 check "socket answers" "$OK" "$(sock "http://x$PREFIX/")"
