@@ -12,9 +12,9 @@
 
 ## Features
 
-- **Opens in a FygoOS window** through the system gateway: no port to open, FygoOS login required, then Seerr's own login.
-- **API for other apps on the NAS** at `http://127.0.0.1:<port>/app/seerr`, always on.
-- **Optional external access** on the same port, for the people who send requests, remote access or a reverse proxy, and the choice to open the desktop icon in a FygoOS window or a new browser tab. Changes apply within 5 seconds.
+- **Opens in a FygoOS window** through the system gateway: FygoOS login required, then Seerr's own login.
+- **Nothing open on your network by default**: Seerr's port (5055) only answers on the NAS itself, where other apps can use its API at `http://127.0.0.1:5055/app/seerr`.
+- **Optional external access**, off by default: opens that port to your network, for the people who send requests, remote access or a reverse proxy. You can then also choose to open the desktop icon in a FygoOS window or a new browser tab. Changes apply within 5 seconds.
 - **No Docker**: Seerr built from its official sources, with its own Node.js, plus the shared FygoOS gateway. One package for ARM64 and x86-64.
 - **Data in a `Seerr` shared folder**, visible in Files.
 - **Updates through the package**: new Seerr releases are detected automatically and shipped as new packages.
@@ -28,10 +28,14 @@
 
 ## Port and external access
 
-The desktop window uses the FygoOS gateway at `/app/seerr/`, so it needs no port. Seerr also has a port (default 5055), set in **App Settings → Settings → Edit**:
+The FygoOS window doesn't use a port: it goes through FygoOS itself, at `/app/seerr/`. Seerr also has a port, set in **App Settings → Settings → Edit** (default 5055). **External access** decides who can reach it:
 
-- **External access off**: the port only answers on the NAS itself.
-- **External access on**: other devices, remote access or a reverse proxy can reach Seerr on the port. You can then choose whether the desktop icon opens a FygoOS window or a new browser tab.
+| External access | Apps on the NAS | Other devices on your network |
+|---|---|---|
+| **Off** (default) | Yes, at `http://127.0.0.1:5055/app/seerr` | No, the port is closed to them |
+| **On** | Yes | Yes, at `http://<NAS IP>:5055/` |
+
+With External access on, you can also choose whether the desktop icon opens a FygoOS window or a new browser tab.
 
 Seerr's URL prefix is `/app/seerr`; requests without it get it added, so `http://<NAS IP>:<port>/` works too. For links in notifications, set **Settings → General → Application URL** to the address your users open, with the prefix: `http://<NAS IP>:<port>/app/seerr`.
 
