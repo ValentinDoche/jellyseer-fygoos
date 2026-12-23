@@ -6,7 +6,7 @@
         "type": "radio",
         "field": "wizard_delete_data",
         "label": "Seerr data",
-        "helpText": "Your settings, users, requests and database.",
+        "helpText": "Deleting empties the whole Seerr shared folder: settings, users, requests, database, and any file you added. Movies and series in other folders are not affected.",
         "initValue": "false",
         "options": [
           { "label": "Keep it for a future reinstall", "value": "false" },
