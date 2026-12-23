@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.5.2-6
+
+Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
+
+### Fixes
+
+- A click on a push notification opens the movie, the series or the issue in Seerr, instead of a FygoOS address. ([12f326e](https://github.com/ValentinDoche/jellyseer-fygoos/commit/12f326e))
+- `/app/seerr/api-docs` opens the API documentation, instead of redirecting outside Seerr. ([b3dbbdf](https://github.com/ValentinDoche/jellyseer-fygoos/commit/b3dbbdf))
+
+### CI/CD
+
+- The integration test runs on Debian 12, the system of FygoOS, on x86-64 and ARM64. ([effc40d](https://github.com/ValentinDoche/jellyseer-fygoos/commit/effc40d), [5b8b505](https://github.com/ValentinDoche/jellyseer-fygoos/commit/5b8b505))
+
 ## 3.5.2-5
 
 Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).

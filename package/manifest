@@ -1,5 +1,5 @@
 appname=seerr
-version=3.5.2-5
+version=3.5.2-6
 display_name=Seerr
 desc=<p>Media requests and discovery for Jellyfin, Plex and Emby (formerly Jellyseerr): your users ask for movies and series, Radarr and Sonarr get them.</p><p><br><a href="https://github.com/ValentinDoche/jellyseer-fygoos">Package repository</a></p>
 source=thirdparty
@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=seerr.main
 checkport=false
 ctl_stop=true
-changelog=Seerr 3.5.2. Features: Clearer install form: the port comes first, each field is explained, with a reminder to set up Seerr before turning on External access. Clearer settings: example addresses, and a note that a new browser tab needs External access. Fixes: A long start (database update, slow NAS) no longer ends in an error: a waiting message is shown until Seerr answers. Stop and start work after an update even if the previous version is still running. When port 45055, which Seerr needs internally, is already used, the error message says what to do. The chosen port is kept when the settings are saved without it, instead of going back to 5055. The waiting message says what to do if Seerr still does not answer. Startup and gateway logs of more than 5 MB are cut when Seerr starts. Uninstalling with "Delete it" also deletes the data when its folder is reached through a link. Uninstalling with "Delete it" never empties a folder that is not Seerr's, and reports what was not deleted. The uninstall form says that "Delete it" empties the whole Seerr shared folder, including files you added. Core: Shared gateway gateway-fygoos v1.2.0.
+changelog=Seerr 3.5.2. Fixes: A click on a push notification opens the movie, the series or the issue in Seerr, instead of a FygoOS address. /app/seerr/api-docs opens the API documentation, instead of redirecting outside Seerr.
