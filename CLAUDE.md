@@ -9,7 +9,7 @@ Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo 
 - LF line endings (`.gitattributes`; scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
 - Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/seerr.fpk` only if everything passes. No previews: a version goes straight to a release.
 - Release notes: a `## <version>` section on top of `CHANGELOG.md`, published as is; a missing or malformed one stops the release. First line: the upstream version with a link to its release notes. Then `### Features`, `### Fixes`, `### Core` (upstream app update, gateway-fygoos) and `### CI/CD` (only when the build, test or release process changes, not the tests a version went through), in this order, only those with entries. One change per line, short and professional, ending with a link to the commit that makes it: `- Change. ([abc1234](https://github.com/<owner>/<repo>/commit/abc1234))`. List what changed since the last release, never a loose paragraph. `changelog` in the manifest (shown in the App Center): the same Features, Fixes and Core in one line.
-- gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue.
+- gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue; if only the screenshots fail, after publication, the issue has its own title (`Release <tag> published, screenshots failed`). A failed `check-upstream.yml` run opens an issue `Update check failed`.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `.build/` (staging), `*.fpk`.
 
@@ -22,8 +22,8 @@ Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo 
 ## Upstream sources
 
 - Seerr publishes no binaries, only Docker images: `build.sh` fetches `SEERR_COMMIT` (the tag's commit, checked against the manifest version), applies `patches/base-path.patch`, runs `pnpm build`, then installs the production dependencies.
-- `build.sh` runs on Linux x86-64 only (WSL, CI): it builds with the Node.js it ships (`NODE_VERSION`, the one of Seerr's `Dockerfile`, checked against nodejs.org's `SHASUMS256.txt`).
-- `node_modules` is flat (`node-linker=hoisted`) so the package has no symlinks, and holds the native modules of both architectures: sharp (`@img/*`), bcrypt (`prebuilds/`), sqlite3 (`compiled/<node version>/linux/<cpu>/`, a path the `bindings` module searches). sqlite3 6 prebuilt binaries need glibc 2.38, too new for FygoOS (Debian 12): `build.sh` compiles it with Zig (pinned, SHA-256) for glibc 2.28, and stops if any native file needs more than glibc 2.36.
+- `build.sh` runs on Linux x86-64 only (WSL, CI): it builds with the Node.js it ships (`NODE_VERSION`, the one of Seerr's `Dockerfile`, pinned by `NODE_SHA256_ARM64` and `NODE_SHA256_X64`: update the three together, from nodejs.org's `SHASUMS256.txt`).
+- `node_modules` is flat (`node-linker=hoisted`) so the package has no symlinks, and holds the native modules of both architectures: sharp (`@img/*`), bcrypt (`prebuilds/`), sqlite3 (`compiled/<node version>/linux/<cpu>/`, a path the `bindings` module searches). sqlite3 6 prebuilt binaries need glibc 2.38, too new for FygoOS (Debian 12): `build.sh` compiles it with Zig (pinned, SHA-256) for glibc 2.28, and stops if any native file needs more than glibc 2.36 or a libstdc++ newer than GCC 12's (`GLIBCXX_3.4.30`, `CXXABI_1.3.13`).
 - Turbopack loads packages through symlinks in `.next/node_modules`: `tools/next-links.mjs` rewrites them for the flat layout into `app/seerr/links`, `cmd/main` creates them at start. Without them every page answers 500.
 - `COMMIT_TAG` (build) and `committag.json` must hold the same value, or the UI asks to reload.
 - `.github/workflows/check-upstream.yml`: every 8 h, opens an issue when `seerr-team/seerr` has a newer release.
@@ -39,12 +39,14 @@ On a new version, look for new root-relative URLs (`src="/`, `window.open`, `loc
 - Seerr listens on `127.0.0.1:45055` (`HOST`, `PORT`). The gateway listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 5055): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
 - Gateway flags: `-csp enforce`, `-unavailable`. No `-theme`: Seerr is dark only.
 - Settings, desktop entry, `safe_write`, forms: same as the other packages (`cmd/common`, `wizard/`).
+- `main start` waits up to 90 s for Seerr (`SEERR_START_WAIT` changes it, for the tests), then returns 0 if the process is still alive: the gateway shows its waiting message until Seerr answers.
 - Admin-only desktop entry (`allUsers:false`, `accessPerm:readonly`).
 
 ## Data
 
 - Shared folder `Seerr` (`CONFIG_DIRECTORY`): `settings.json`, `db/db.sqlite3`, `logs/`, `cache/`.
-- `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `seerr.out`.
+- `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `seerr.out`. At start, a log of more than 5 MB is cut to its last MB, if its component is stopped.
+- Uninstall with "delete the data": `uninstall_callback` empties a folder only if its resolved path is in `/vol<n>/` or `/var/apps/<app>/`, never in `@appcenter`, and is named `Seerr` (shared folder), or `seerr` or `seerr/var` (`TRIM_PKGVAR`).
 - No access to user folders (no `disable_authorization_path`).
 
 ## Build and test
@@ -54,6 +56,7 @@ FNPACK=/path/to/fnpack WORK=~/seerr-build bash build.sh   # WORK: a Linux disk i
 bash tests/integration.sh
 ```
 
+- `tests/integration.sh` rewrites the line of `uninstall_callback` that lists the allowed roots, to test the deletions in a temporary folder: change the two together.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up only processes you start.
 - CSP: test pages in a browser on the WSL port and look for `csp` lines in `gateway.log`.
 - CI runs the integration test on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`); both must pass before a release.
