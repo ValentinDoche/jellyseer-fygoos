@@ -16,6 +16,13 @@ check() { # name, expected (regex), actual
 }
 code() { curl -s -m 5 -o /dev/null -w '%{http_code}' "$@"; }
 sock() { code --unix-socket "$W/app/app.sock" "$@"; }
+# The HTTP code, once it is the expected one, or the last one after 30 s (the
+# gateway reads its settings again every 5 s).
+wait_code() { # expected (regex), code or sock, URL
+  local c end=$((SECONDS + 30))
+  while c="$("$2" "$3")"; [[ ! "$c" =~ ^($1)$ ]] && [ "$SECONDS" -lt "$end" ]; do sleep 0.2; done
+  echo "$c"
+}
 dump() { echo "--- error file"; cat "$W/err" 2>/dev/null; echo "--- logs"; tail -n 30 "$W"/var/*.log "$W"/var/*.out 2>/dev/null; }
 # PIDs of the programs that run from the test folder, PID files or not.
 running() {
@@ -132,9 +139,8 @@ check "port missing from the form: saved port kept" "$PORT" "$(sed -n 's/^port=/
 
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || { dump; note "$(dump | tail -n 40)"; }
 check status 0 "$(cmd main status)"
-sleep 2
-check "socket answers" "$OK" "$(sock "http://x$PREFIX/")"
-check "localhost port answers" "$OK" "$(code "http://127.0.0.1:$PORT$PREFIX/")"
+check "socket answers" "$OK" "$(wait_code "$OK" sock "http://x$PREFIX/")"
+check "localhost port answers" "$OK" "$(wait_code "$OK" code "http://127.0.0.1:$PORT$PREFIX/")"
 check "LAN blocked" 000 "$(code "http://$lan:$PORT$PREFIX/")"
 check "redirect keeps the prefix" "$PREFIX/setup" "$(curl -s -m 5 -o /dev/null -D - --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')"
 check "setup page" 200 "$(sock "http://x$PREFIX/setup")"
@@ -158,13 +164,12 @@ check "CSP header" 1 "$(curl -s -m 5 -o /dev/null -D - -H 'Accept: text/html' --
 check "desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
 check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
-sleep 6
-check "LAN open" "$OK" "$(code "http://$lan:$PORT$PREFIX/")"
+check "LAN open" "$OK" "$(wait_code "$OK" code "http://$lan:$PORT$PREFIX/")"
 check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
 
 check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
-sleep 6
-check "LAN closed again" 000 "$(code "http://$lan:$PORT$PREFIX/")"
+check "LAN closed again" 000 "$(wait_code 000 code "http://$lan:$PORT$PREFIX/")"
+check "localhost port still answers" "$OK" "$(wait_code "$OK" code "http://127.0.0.1:$PORT$PREFIX/")"
 check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
@@ -192,8 +197,7 @@ check "after stop: ports 45055 and $PORT free" "no no" "$(listening 45055) $(lis
 r="$(cmd main start)"; check "start after stop" 0 "$r"; [ "$r" = 0 ] || dump
 check "start after stop: status" 0 "$(cmd main status)"
 check "start after stop: new processes" yes "$([ "$(cat "$W/var/seerr.pid")" != "$spid" ] && [ "$(cat "$W/var/gateway.pid")" != "$gpid" ] && echo yes || echo no)"
-for _ in {1..30}; do r="$(sock "http://x$PREFIX/")"; [[ "$r" =~ ^($OK)$ ]] && break; sleep 1; done
-check "start after stop: socket answers" "$OK" "$r"
+check "start after stop: socket answers" "$OK" "$(wait_code "$OK" sock "http://x$PREFIX/")"
 check "stop again" 0 "$(cmd main stop)"
 check "stop again: nothing runs" "" "$(running)"
 
