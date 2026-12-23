@@ -177,6 +177,9 @@ share_refused "no share, gateway left"
 mkdir "$W/var/db" && touch "$W/var/db/db.sqlite3"
 rm -f "$W/err"
 share_refused "no share, leftover database in TRIM_PKGVAR" "yes no"
+ln -sfn "$W/none/marker" "$marker"
+rm -f "$W/err"
+share_refused "no share, leftover database, marker is a broken symlink" "yes no"
 rm -f "$marker"
 check "no share, database in TRIM_PKGVAR: start" 0 "$(no_share)"
 check "no share, database in TRIM_PKGVAR: status" 0 "$(cmd main status)"
@@ -359,10 +362,18 @@ check "uninstall, delete" "0 0" "$(uninstall "$U/cmd" true "$UVAR" "$USHARE")"
 check "only the data deleted" "0 0 3" "$(left)"
 check "data folders empty but kept" 0 "$(find "$UVAR" "$USHARE" -mindepth 1 | wc -l)"
 fill
+check "uninstall, delete, share path with a trailing slash" "0 0" "$(uninstall "$U/cmd" true "$UVAR" "$USHARE/")"
+check "only the data deleted" "0 0 3" "$(left)"
+check "data folders empty but kept" 0 "$(find "$UVAR" "$USHARE" -mindepth 1 | wc -l)"
+fill
 check "uninstall, delete through symlinks" "0 0" "$(uninstall "$U/cmd" true "$U/links/var" "$U/links/Seerr")"
 check "only the data deleted" "0 0 3" "$(left)"
 fill
 check "uninstall, share links to a movie folder" "0 1" "$(uninstall "$U/cmd" true "$UVAR" "$U/bad/Seerr")"
+check "refusal reported" 1 "$(grep -cxF "Not a Seerr data folder, nothing deleted there: $U/vol1/Movies" "$U/err")"
+check "movies kept" "0 3 3" "$(left)"
+fill
+check "uninstall, share links to a movie folder, trailing slash" "0 1" "$(uninstall "$U/cmd" true "$UVAR" "$U/bad/Seerr/")"
 check "refusal reported" 1 "$(grep -cxF "Not a Seerr data folder, nothing deleted there: $U/vol1/Movies" "$U/err")"
 check "movies kept" "0 3 3" "$(left)"
 fill

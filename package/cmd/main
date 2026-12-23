@@ -11,7 +11,7 @@ start_seerr() {
   # Share missing, and no database in the fallback folder or only a leftover one: do
   # not start on an empty Seerr, whose first visitor becomes administrator. Seerr is
   # not running here, its gateway may still be.
-  if [ "$data" = "${TRIM_PKGVAR}" ] && { [ -e "$SHARE_MARKER" ] || [ ! -e "$data/db/db.sqlite3" ]; }; then
+  if [ "$data" = "${TRIM_PKGVAR}" ] && { [ -e "$SHARE_MARKER" ] || [ -L "$SHARE_MARKER" ] || [ ! -e "$data/db/db.sqlite3" ]; }; then
     stop_one gateway
     fail 'The Seerr shared folder is missing. Check that its disk or volume is back and that the folder is still named "Seerr", then start Seerr again.'
   fi
