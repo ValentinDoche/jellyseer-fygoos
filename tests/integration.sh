@@ -153,4 +153,62 @@ check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
 
+# ---- Uninstall: keep or delete the data ----
+# The script only deletes in /vol<n> and /var/apps. The deletions are tested on a
+# copy where these two paths are moved into $U: it cannot delete anything
+# outside $U, and the shipped script needs no test setting.
+U="$(readlink -f -- "$W")/uninstall"
+[[ "$W" = /?* && "$U" =~ ^/[A-Za-z0-9._/-]+/uninstall$ ]] || { echo "FAIL unexpected test folder '$U'"; exit 1; }
+UVAR="$U/vol1/@appdata/seerr" USHARE="$U/vol1/@appshare/Seerr"
+mkdir -p "$U/links" "$U/bad" "$U/vol1/Movies" "$U/vol1/@appcenter/seerr"
+cp -r "$W/pkg/cmd" "$U/cmd"
+sed -i "s#^    /vol\[0-9\]\*/?\*|/var/apps/?\*/?\*) ;;#    $U/vol[0-9]*/?*|$U/var/apps/?*/?*) ;;#" "$U/cmd/uninstall_callback"
+[ "$(grep -cF "    $U/vol[0-9]*/?*|$U/var/apps/?*/?*) ;;" "$U/cmd/uninstall_callback")" = 1 ] \
+  || { echo "FAIL cannot move the uninstall test into $U"; exit 1; }
+ln -s "$UVAR" "$U/links/var"
+ln -s "$USHARE" "$U/links/Seerr"
+ln -s "$U/vol1/Movies" "$U/bad/Seerr"
+fill() { # put the data back: 1 file in $UVAR, 3 in $USHARE, 3 elsewhere
+  mkdir -p "$UVAR" "$USHARE/db"
+  touch "$UVAR/settings" "$USHARE/settings.json" "$USHARE/.hidden" "$USHARE/db/db.sqlite3" \
+    "$U/vol1/Movies/film.mkv" "$U/vol1/@appcenter/seerr/app" "$U/vol1/other"
+  ln -sfn "$U/vol1/Movies" "$USHARE/movies"
+}
+left() { echo "$(find "$UVAR" -type f | wc -l) $(find "$USHARE" -type f | wc -l) $(find "$U/vol1/Movies" "$U/vol1/@appcenter" "$U/vol1/other" -type f | wc -l)"; }
+uninstall() { # script folder, wizard value, TRIM_PKGVAR, share paths: exit code, number of messages
+  local r
+  rm -f "$U/err"
+  wizard_delete_data="$2" TRIM_PKGVAR="$3" TRIM_DATA_SHARE_PATHS="$4" TRIM_TEMP_LOGFILE="$U/err" \
+    bash "$1/uninstall_callback" >/dev/null 2>&1
+  r=$?
+  echo "$r $(cat "$U/err" 2>/dev/null | wc -l)"
+}
+for keep in false ""; do
+  fill
+  check "uninstall, keep ('$keep')" "0 0" "$(uninstall "$U/cmd" "$keep" "$UVAR" "$USHARE")"
+  check "data kept" "1 3 3" "$(left)"
+done
+check "shipped uninstall refuses other places" "0 2" "$(uninstall "$W/pkg/cmd" true "$UVAR" "$USHARE")"
+check "nothing deleted" "1 3 3" "$(left)"
+check "uninstall, delete" "0 0" "$(uninstall "$U/cmd" true "$UVAR" "$USHARE")"
+check "only the data deleted" "0 0 3" "$(left)"
+check "data folders empty but kept" 0 "$(find "$UVAR" "$USHARE" -mindepth 1 | wc -l)"
+fill
+check "uninstall, delete through symlinks" "0 0" "$(uninstall "$U/cmd" true "$U/links/var" "$U/links/Seerr")"
+check "only the data deleted" "0 0 3" "$(left)"
+fill
+check "uninstall, share links to a movie folder" "0 1" "$(uninstall "$U/cmd" true "$UVAR" "$U/bad/Seerr")"
+check "refusal reported" 1 "$(grep -cxF "Not a Seerr data folder, nothing deleted there: $U/vol1/Movies" "$U/err")"
+check "movies kept" "0 3 3" "$(left)"
+fill
+check "uninstall, no shared folder" "0 1" "$(uninstall "$U/cmd" true "$UVAR" "$U/none/Seerr")"
+check "missing share reported" 1 "$(grep -c '^Seerr shared folder not found' "$U/err")"
+check "only TRIM_PKGVAR emptied" "0 3 3" "$(left)"
+for var in "" "vol1/@appdata/seerr" "$U/vol1" "$U/vol1/@appcenter/seerr"; do
+  fill
+  check "uninstall, wrong TRIM_PKGVAR '${var#"$U"}'" "0 1" "$(cd "$U" && uninstall "$U/cmd" true "$var" "$USHARE")"
+  check "only the share emptied" "1 0 3" "$(left)"
+done
+# ---- End of uninstall ----
+
 if [ "$fails" -eq 0 ]; then echo "All checks passed."; else dump; echo "$fails check(s) failed."; exit 1; fi

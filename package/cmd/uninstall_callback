@@ -1,11 +1,57 @@
 #!/bin/bash
 # Delete Seerr's data (settings, database, image cache) only if the user asked to.
 . "$(dirname "$0")/common"
+
+# Tell the user, but let the uninstall go on: what FygoOS does with an error
+# code here is not known.
+report() {
+  printf '%s\n' "$1"
+  [ -n "${TRIM_TEMP_LOGFILE:-}" ] && printf '%s\n' "$1" >> "$TRIM_TEMP_LOGFILE"
+  return 0
+}
+
+# Is this resolved path a data folder of Seerr? $1: var or share.
+# It must be inside a volume or an app's folder, never their root, and have the
+# name FygoOS gives it: a link "Seerr" to a movie folder is refused.
+deletable() {
+  case "$2" in
+    */@appcenter/*) return 1 ;; # the app itself (TRIM_APPDEST)
+  esac
+  case "$2" in
+    /vol[0-9]*/?*|/var/apps/?*/?*) ;; # tests/integration.sh rewrites this line
+    *) return 1 ;;
+  esac
+  case "$1:$2" in
+    share:*/Seerr|var:*/seerr|var:*/seerr/var) return 0 ;;
+  esac
+  return 1
+}
+
+# Empty a folder. $1: var or share, $2: path. The path is resolved first: find
+# does not follow a symlink, and the checks must apply to the folder that is
+# really emptied. rm stays out of other disks mounted inside it.
+empty_dir() {
+  local real=""
+  # A relative or empty path would depend on the current folder.
+  case "$2" in /*) real="$(readlink -f -- "$2" 2>/dev/null)" ;; esac
+  if [ -z "$real" ] || [ ! -d "$real" ]; then
+    report "Seerr data folder not found, nothing deleted there: ${2:-(empty path)}"
+  elif ! deletable "$1" "$real"; then
+    report "Not a Seerr data folder, nothing deleted there: $real"
+  elif ! find "$real" -mindepth 1 -maxdepth 1 \
+    -exec rm -rf --one-file-system --preserve-root=all -- {} +; then
+    report "Some Seerr data could not be deleted. Delete it in Files: $real"
+  fi
+}
+
 if [ "${wizard_delete_data:-false}" = "true" ]; then
-  for d in "${TRIM_PKGVAR}" "$(data_dir)"; do
-    case "$d" in
-      /vol*|/var/apps/*) find "$d" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + ;;
-    esac
-  done
+  data="$(data_dir)"
+  empty_dir var "${TRIM_PKGVAR}"
+  # Without the shared folder, data_dir falls back to TRIM_PKGVAR.
+  if [ "$data" = "${TRIM_PKGVAR}" ]; then
+    report "Seerr shared folder not found, nothing deleted there. If it still exists, delete it in Files."
+  else
+    empty_dir share "$data"
+  fi
 fi
 exit 0
