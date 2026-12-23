@@ -6,7 +6,7 @@
         "type": "text",
         "field": "wizard_port",
         "label": "Port",
-        "helpText": "Other apps on the NAS can use Seerr's API at http://127.0.0.1:<port>.",
+        "helpText": "Other apps on the NAS reach Seerr at http://127.0.0.1 followed by this port, for example http://127.0.0.1:5055.",
         "initValue": "5055",
         "rules": [
           { "required": true, "message": "Enter a port" },
@@ -20,12 +20,13 @@
         "type": "switch",
         "field": "wizard_port_access",
         "label": "External access",
-        "helpText": "Lets other devices reach Seerr on this port."
+        "helpText": "Lets other devices on your network open Seerr at the NAS address followed by this port, for example http://192.168.1.20:5055. Set up Seerr first."
       },
       {
         "type": "radio",
         "field": "wizard_open_mode",
         "label": "Desktop icon opens",
+        "helpText": "A new browser tab needs External access.",
         "initValue": "window",
         "options": [
           { "label": "FygoOS window", "value": "window" },
