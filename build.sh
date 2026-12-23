@@ -130,14 +130,17 @@ for f in @img/sharp-linux-arm64 @img/sharp-linux-x64 @img/sharp-libvips-linux-ar
 done
 
 # FygoOS is based on Debian 12: nothing may need a glibc newer than 2.36, or a
-# libstdc++ newer than the one of GCC 12 (GLIBCXX_3.4.30, see
-# https://gcc.gnu.org/onlinedocs/libstdc++/manual/abi.html).
+# libstdc++ newer than the one of GCC 12 (GLIBCXX_3.4.30 and
+# CXXABI_1.3.13, see https://gcc.gnu.org/onlinedocs/libstdc++/manual/abi.html).
 while read -r f; do
   need="$(grep -aohE 'GLIBC_2\.[0-9]+' "$f" | sort -uV | tail -n 1 || true)"
   [ "$(printf '%s\nGLIBC_2.36\n' "$need" | sort -V | tail -n 1)" = GLIBC_2.36 ] \
     || { echo "$f needs $need, FygoOS has an older glibc" >&2; exit 1; }
   need="$(grep -aohE 'GLIBCXX_3\.4(\.[0-9]+)?' "$f" | sort -uV | tail -n 1 || true)"
   [ "$(printf '%s\nGLIBCXX_3.4.30\n' "$need" | sort -V | tail -n 1)" = GLIBCXX_3.4.30 ] \
+    || { echo "$f needs $need, FygoOS has an older libstdc++" >&2; exit 1; }
+  need="$(grep -aohE 'CXXABI_1\.3(\.[0-9]+)?' "$f" | sort -uV | tail -n 1 || true)"
+  [ "$(printf '%s\nCXXABI_1.3.13\n' "$need" | sort -V | tail -n 1)" = CXXABI_1.3.13 ] \
     || { echo "$f needs $need, FygoOS has an older libstdc++" >&2; exit 1; }
 done < <(find "$stage/app" -type f \( -name '*.node' -o -name '*.so*' -o -name node \))
 
