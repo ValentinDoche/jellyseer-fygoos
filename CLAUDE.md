@@ -1,6 +1,6 @@
 # jellyseer-fygoos
 
-Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/jellyseer-fygoos, branch `main`. Follows the common package base (`../CLAUDE.md`), restated here with this project's values.
+Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/jellyseer-fygoos, branch `main`.
 
 ## Conventions
 
