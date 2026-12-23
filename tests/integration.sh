@@ -53,6 +53,7 @@ check "slow start" 0 "$(SEERR_START_WAIT=3 cmd main start)"
 spid="$(cat "$W/var/seerr.pid")" gpid="$(cat "$W/var/gateway.pid")"
 check "slow start: status" 0 "$(cmd main status)"
 check "slow start: the gateway answers" 502 "$(sock "http://x$PREFIX/")"
+check "slow start: waiting message" 1 "$(curl -s -m 5 --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | grep -c 'Seerr is not answering yet\.')"
 check "slow start: stop" 0 "$(cmd main stop)"
 check "slow start: both processes stopped" "no no" "$(alive "$spid") $(alive "$gpid")"
 
