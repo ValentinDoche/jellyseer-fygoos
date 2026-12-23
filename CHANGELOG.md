@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.5.2-7
+
+Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
+
+### Core
+
+- Security update of the shared gateway: gateway-fygoos v1.2.1. ([78b8442](https://github.com/ValentinDoche/jellyseer-fygoos/commit/78b8442))
+
 ## 3.5.2-6
 
 Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).

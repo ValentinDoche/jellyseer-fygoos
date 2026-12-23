@@ -1,5 +1,5 @@
 appname=seerr
-version=3.5.2-6
+version=3.5.2-7
 display_name=Seerr
 desc=<p>Media requests and discovery for Jellyfin, Plex and Emby (formerly Jellyseerr): your users ask for movies and series, Radarr and Sonarr get them.</p><p><br><a href="https://github.com/ValentinDoche/jellyseer-fygoos">Package repository</a></p>
 source=thirdparty
@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=seerr.main
 checkport=false
 ctl_stop=true
-changelog=Seerr 3.5.2. Fixes: A click on a push notification opens the movie, the series or the issue in Seerr, instead of a FygoOS address. /app/seerr/api-docs opens the API documentation, instead of redirecting outside Seerr.
+changelog=Security update of the shared gateway, v1.2.1 (changes: https://github.com/ValentinDoche/gateway-fygoos/compare/v1.2.0...v1.2.1).
