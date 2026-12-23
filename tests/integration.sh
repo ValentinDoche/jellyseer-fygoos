@@ -185,6 +185,9 @@ check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
 check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
 check "LAN closed again" 000 "$(wait_code 000 code "http://$lan:$PORT$PREFIX/")"
 check "localhost port still answers" "$OK" "$(wait_code "$OK" code "http://127.0.0.1:$PORT$PREFIX/")"
+# The gateway closes the port before it opens it again: the 000 above may come
+# from that gap. Now that the new listener answers, look at the LAN again.
+check "LAN still closed" 000 "$(code "http://$lan:$PORT$PREFIX/")"
 check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
