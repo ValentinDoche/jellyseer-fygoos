@@ -6,7 +6,7 @@
 set -u
 APP=seerr PREFIX=/app/seerr PORT=15055 SHARE=Seerr OK="200|307" # 307: Seerr setup redirect
 PKG="${1:-dist/seerr.fpk}"
-W="$(mktemp -d)"
+W="$(mktemp -d)" && [ -n "$W" ] || exit 1
 fails=0
 
 # In GitHub Actions, also show the failure on the run's page.
@@ -17,7 +17,19 @@ check() { # name, expected (regex), actual
 code() { curl -s -m 5 -o /dev/null -w '%{http_code}' "$@"; }
 sock() { code --unix-socket "$W/app/app.sock" "$@"; }
 dump() { echo "--- error file"; cat "$W/err" 2>/dev/null; echo "--- logs"; tail -n 30 "$W"/var/*.log "$W"/var/*.out 2>/dev/null; }
-cleanup() { bash "$W/pkg/cmd/main" stop >/dev/null 2>&1; rm -rf "$W"; }
+# PIDs of the programs that run from the test folder, PID files or not.
+running() {
+  local e
+  for e in /proc/[0-9]*/exe; do
+    [[ "$(readlink "$e" 2>/dev/null)" == "$(readlink -f -- "$W")"/app/* ]] && e="${e#/proc/}" && echo "${e%/exe}"
+  done
+}
+cleanup() {
+  local pid
+  bash "$W/pkg/cmd/main" stop >/dev/null 2>&1
+  for pid in $(running); do kill -KILL "$pid" 2>/dev/null; done
+  rm -rf "$W"
+}
 trap cleanup EXIT
 
 mkdir -p "$W/pkg" "$W/app" "$W/var"
@@ -29,6 +41,8 @@ if [ -n "$SHARE" ]; then
 fi
 lan="$(hostname -I | awk '{print $1}')"
 cmd() { bash "$W/pkg/cmd/$1" "${@:2}" >/dev/null 2>&1; echo $?; }
+alive() { kill -0 "$1" 2>/dev/null && echo yes || echo no; }
+listening() { ss -Hltn "( sport = :$1 )" | grep -q . && echo yes || echo no; }
 
 check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
@@ -36,7 +50,6 @@ check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || ec
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
 # --- Start and stop, with a fake program in place of Seerr's Node.js.
 bin="$(. "$W/pkg/cmd/common"; seerr_bin)"
-alive() { kill -0 "$1" 2>/dev/null && echo yes || echo no; }
 mv "$bin" "$W/node.real"
 # Alive but never listening: a copy of bash that takes the place of the script,
 # so that /proc/<pid>/exe is the path of Seerr's Node.js. Not a copy of sleep: a
@@ -163,9 +176,26 @@ check "symlinked settings: reason" "Cannot write .*" "$(cat "$W/err")"
 check "symlinked settings: link not replaced" yes "$([ -L "$W/var/settings" ] && echo yes || echo no)"
 rm -f "$W/var/settings" && mv "$W/settings.bak" "$W/var/settings"
 
+# status reads the PID files, which stop deletes: look at the processes and the
+# ports themselves. The checks before stop prove that the ones after can fail.
+spid="$(cat "$W/var/seerr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+check "before stop: both processes run" "yes yes" "$(alive "$spid") $(alive "$gpid")"
+check "before stop: both found in the test folder" 2 "$(running | grep -cxE "$spid|$gpid")"
+check "before stop: ports 45055 and $PORT taken" "yes yes" "$(listening 45055) $(listening "$PORT")"
 check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
+check "after stop: both processes stopped" "no no" "$(alive "$spid") $(alive "$gpid")"
+check "after stop: nothing else runs" "" "$(running)"
+check "after stop: ports 45055 and $PORT free" "no no" "$(listening 45055) $(listening "$PORT")"
+
+r="$(cmd main start)"; check "start after stop" 0 "$r"; [ "$r" = 0 ] || dump
+check "start after stop: status" 0 "$(cmd main status)"
+check "start after stop: new processes" yes "$([ "$(cat "$W/var/seerr.pid")" != "$spid" ] && [ "$(cat "$W/var/gateway.pid")" != "$gpid" ] && echo yes || echo no)"
+for _ in {1..30}; do r="$(sock "http://x$PREFIX/")"; [[ "$r" =~ ^($OK)$ ]] && break; sleep 1; done
+check "start after stop: socket answers" "$OK" "$r"
+check "stop again" 0 "$(cmd main stop)"
+check "stop again: nothing runs" "" "$(running)"
 
 # ---- Uninstall: keep or delete the data ----
 # The script only deletes in /vol<n> and /var/apps. The deletions are tested on a
