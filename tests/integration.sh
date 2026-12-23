@@ -145,8 +145,10 @@ check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
 echo keep > "$W/target"
 mv "$W/var/settings" "$W/settings.bak" && ln -s "$W/target" "$W/var/settings"
-check "symlinked settings refused" 1 "$(wizard_port=$PORT cmd config_callback)"
-check "symlink target untouched" keep "$(cat "$W/target")"
+# A free port: the gateway still listens on $PORT, refused before any write.
+check "symlinked settings refused" 1 "$(wizard_port=$((PORT + 1)) cmd config_callback)"
+check "symlinked settings: reason" "Cannot write .*" "$(cat "$W/err")"
+check "symlinked settings: link not replaced" yes "$([ -L "$W/var/settings" ] && echo yes || echo no)"
 rm -f "$W/var/settings" && mv "$W/settings.bak" "$W/var/settings"
 
 check stop 0 "$(cmd main stop)"
