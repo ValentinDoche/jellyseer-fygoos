@@ -22,11 +22,16 @@ start_seerr() {
       nohup "$(seerr_bin)" dist/index.js
   ) >> "${TRIM_PKGVAR}/seerr.out" 2>&1 &
   echo $! > "${TRIM_PKGVAR}/seerr.pid"
-  for _ in $(seq 1 90); do
+  local max="${SEERR_START_WAIT:-90}"
+  [ "$max" -gt 0 ] 2>/dev/null || max=90
+  for _ in $(seq 1 "$max"); do
     port_in_use "$SEERR_PORT" && return 0
     kill -0 "$(cat "${TRIM_PKGVAR}/seerr.pid")" 2>/dev/null || break
     sleep 1
   done
+  # Still alive: a long start (database migration, slow NAS). The gateway shows
+  # its waiting message until Seerr answers.
+  pid_of seerr >/dev/null && return 0
   fail "Seerr did not start. See ${TRIM_PKGVAR}/seerr.out."
 }
 

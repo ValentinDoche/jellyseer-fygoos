@@ -34,6 +34,38 @@ check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
 
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
+# --- Start and stop, with a fake program in place of Seerr's Node.js.
+bin="$(. "$W/pkg/cmd/common"; seerr_bin)"
+alive() { kill -0 "$1" 2>/dev/null && echo yes || echo no; }
+mv "$bin" "$W/node.real"
+# Alive but never listening: a copy of bash that takes the place of the script,
+# so that /proc/<pid>/exe is the path of Seerr's Node.js. Not a copy of sleep: a
+# multi-call coreutils picks the tool from the file name.
+cat > "$W/node.slow" <<'SH'
+#!/bin/bash
+cp "$BASH" "$0.new" && mv -f "$0.new" "$0" && exec "$0" -c 'for _ in {1..300}; do sleep 1; done'
+SH
+printf '#!/bin/bash\nexit 1\n' > "$W/node.dead"
+chmod 755 "$W/node.slow" "$W/node.dead"
+
+cp -p "$W/node.slow" "$bin"
+check "slow start" 0 "$(SEERR_START_WAIT=3 cmd main start)"
+spid="$(cat "$W/var/seerr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+check "slow start: status" 0 "$(cmd main status)"
+check "slow start: the gateway answers" 502 "$(sock "http://x$PREFIX/")"
+check "slow start: stop" 0 "$(cmd main stop)"
+check "slow start: both processes stopped" "no no" "$(alive "$spid") $(alive "$gpid")"
+
+cp -p "$W/node.dead" "$bin"
+check "dead process: start fails" 1 "$(SEERR_START_WAIT=3 cmd main start)"
+check "dead process: reason" "Seerr did not start\\..*" "$(cat "$W/err")"
+check "dead process: no gateway" no "$([ -e "$W/var/gateway.pid" ] && echo yes || echo no)"
+check "dead process: status" 3 "$(cmd main status)"
+
+mv -f "$W/node.real" "$bin"
+rm -f "$W/err"
+# --- End of start and stop.
+
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || { dump; note "$(dump | tail -n 40)"; }
 check status 0 "$(cmd main status)"
 sleep 2
