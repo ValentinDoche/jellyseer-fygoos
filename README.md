@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/jellyseer-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
-<img src="docs/screenshots/hero-3.5.2-4.png" width="860" alt="Seerr running in a FygoOS window">
+<img src="docs/screenshots/hero-3.5.2-4.png" width="860" alt="FygoOS desktop with Seerr open in a window">
 
 </div>
 
@@ -25,10 +25,11 @@
 
 You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
 
-1. Download the `.fpk` file from the [latest release](../../releases/latest).
-2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
-3. Open **Seerr** from the desktop and connect your Jellyfin, Plex or Emby server.
-4. In Seerr, open **Settings → Services** and add Radarr and Sonarr. If you use [radarr-fygoos](https://github.com/ValentinDoche/radarr-fygoos) and [sonarr-fygoos](https://github.com/ValentinDoche/sonarr-fygoos), fill in:
+1. Download `seerr.fpk` from the [latest release](../../releases/latest).
+2. In FygoOS, open **App Center → Manual Install** and pick the file. FygoOS shows a warning because the package is not signed.
+3. The form asks for **Port** and **External access**. Keep the defaults: you can change both later.
+4. Open **Seerr** from the desktop and connect your Jellyfin, Plex or Emby server.
+5. In Seerr, open **Settings → Services** and add Radarr and Sonarr. If you use [radarr-fygoos](https://github.com/ValentinDoche/radarr-fygoos) and [sonarr-fygoos](https://github.com/ValentinDoche/sonarr-fygoos), fill in:
 
 | | Hostname | Port | URL Base |
 |---|---|---|---|
@@ -39,8 +40,8 @@ These are the default ports. Leave **Use SSL** off.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install-3.5.2-4.png" alt="Install form"></td>
-    <td width="50%"><img src="docs/screenshots/app-center-3.5.2-4.png" alt="Seerr in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install-3.5.2-4.png" alt="Install form of Seerr, with the port and External access"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-3.5.2-4.png" alt="Page of Seerr in the App Center, with the Open and App Settings buttons"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -52,7 +53,9 @@ These are the default ports. Leave **Use SSL** off.
 
 After the install, only FygoOS administrators can open Seerr, from the desktop. Nothing is open on your network.
 
-To let other people send requests, turn on **External access** in **App Settings → Settings → Edit**. They can then open `http://<NAS IP>:5055` from any device on your network and sign in to Seerr.
+Set up Seerr before you open it to your network: until then, the first person to sign in becomes its administrator.
+
+To let other people send requests, go to **App Center → Installed → Seerr → App Settings**, then **Settings → Edit**, and turn on **External access**. They can then open `http://<NAS IP>:5055` from any device on your network and sign in to Seerr.
 
 | | External access off | External access on |
 |---|---|---|
@@ -60,23 +63,20 @@ To let other people send requests, turn on **External access** in **App Settings
 | Other apps on the NAS, at `http://127.0.0.1:5055` | Yes | Yes |
 | Other devices on your network | No | Yes |
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/settings-3.5.2-4.png" alt="External access and port"></td>
-    <td width="50%"><img src="docs/screenshots/settings-general-3.5.2-4.png" alt="Address in FygoOS, no port"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>External access and port</sub></td>
-    <td align="center"><sub>Address in FygoOS, no port</sub></td>
-  </tr>
-</table>
+<div align="center">
+
+<img src="docs/screenshots/settings-3.5.2-4.png" width="640" alt="Settings tab of Seerr in App Settings: port, External access and what the desktop icon opens, with the Edit button">
+
+<sub>Click <b>Edit</b> to turn on External access</sub>
+
+</div>
 
 ### Other settings
 
-You find these in **App Settings → Settings → Edit** too:
+You find these in the same place:
 
 - **Port**: 5055 by default. Change it if another app already uses it.
-- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+- **Desktop icon opens**: a FygoOS window, or a new browser tab. A new browser tab needs External access.
 
 ### Links in notifications (optional)
 
@@ -94,7 +94,9 @@ Seerr can send a message, by email or Discord for example, when a movie is avail
 
 ## Updates
 
-Install the new `.fpk` over the old one: your data stays. This repository checks for new Seerr versions every 8 hours.
+Updates are not automatic. Download the new `seerr.fpk` from the [latest release](../../releases/latest) and install it the same way, over the old one: your data stays.
+
+To be told about new versions, choose **Watch → Custom → Releases** at the top of this page on GitHub.
 
 ## For developers
 
@@ -116,6 +118,8 @@ Two programs run on the NAS:
 2. **The gateway** ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)), which receives the visits from the FygoOS window and from port 5055, and passes them to Seerr.
 
 FygoOS serves the app under `/app/seerr`, which Seerr doesn't support. `patches/base-path.patch` adds it. On port 5055, the gateway adds `/app/seerr` by itself.
+
+A GitHub workflow checks for new Seerr versions every 8 hours and opens an issue for the maintainer.
 
 | Path | Content |
 |---|---|
