@@ -21,7 +21,8 @@ arch() {
 seerr_bin() { echo "${TRIM_APPDEST}/node-$(arch)/bin/node"; }
 gateway_bin() { echo "${TRIM_APPDEST}/bin/gateway-$(arch)"; }
 
-# Print the PID of a component if it is running and really is our binary.
+# Print the PID of a component if it is running and really is our binary, even
+# if the file was replaced since (the kernel then adds " (deleted)" to its path).
 pid_of() {
   local pid exe
   case "$1" in
@@ -30,7 +31,10 @@ pid_of() {
   esac
   pid="$(head -n 1 "${TRIM_PKGVAR}/$1.pid" 2>/dev/null | tr -d '[:space:]')"
   [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
-  [ "$(readlink -f "/proc/${pid}/exe" 2>/dev/null)" = "$exe" ] && echo "$pid"
+  case "$(readlink "/proc/${pid}/exe" 2>/dev/null)" in
+    "$exe"|"$exe (deleted)") echo "$pid" ;;
+    *) return 1 ;;
+  esac
 }
 
 # Seerr's data (settings, database, image cache, logs) lives in the "Seerr" shared

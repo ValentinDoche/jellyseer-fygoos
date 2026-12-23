@@ -3,7 +3,7 @@
 
 start_seerr() {
   pid_of seerr >/dev/null && return 0
-  port_in_use "$SEERR_PORT" && fail "Port $SEERR_PORT is already used on the NAS; Seerr needs it internally."
+  port_in_use "$SEERR_PORT" && fail "Port $SEERR_PORT is already used and Seerr needs it. An old Seerr may still be running, or another app uses this port: stop that app or restart the NAS, then start Seerr again."
   local data; data="$(data_dir)"
   mkdir -p "$data/db" "$data/logs" || fail "Cannot write to $data."
   # Links that Next.js needs to its modules (made by build.sh, a package cannot
@@ -54,8 +54,15 @@ stop_one() {
   local pid; pid="$(pid_of "$1")" || { rm -f "${TRIM_PKGVAR}/$1.pid"; return 0; }
   kill -TERM "$pid"
   for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-  kill -KILL "$pid" 2>/dev/null
+  kill -KILL "$pid" 2>/dev/null && sleep 1
   rm -f "${TRIM_PKGVAR}/$1.pid"
+}
+
+# Stop a component still running from a binary that an update replaced, so that
+# start launches the new one.
+stop_replaced() {
+  local pid; pid="$(pid_of "$1")" || return 0
+  case "$(readlink "/proc/${pid}/exe" 2>/dev/null)" in *" (deleted)") stop_one "$1" ;; esac
 }
 
 case "$1" in
@@ -63,6 +70,8 @@ case "$1" in
     [ -n "$(arch)" ] || fail "Unsupported architecture: $(uname -m)."
     mkdir -p "${TRIM_PKGVAR}"
     drop_symlinks "${TRIM_PKGVAR}/gateway.log" "${TRIM_PKGVAR}/seerr.out"
+    stop_replaced gateway
+    stop_replaced seerr
     start_seerr
     start_gateway
     ;;

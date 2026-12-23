@@ -56,6 +56,27 @@ check "slow start: the gateway answers" 502 "$(sock "http://x$PREFIX/")"
 check "slow start: stop" 0 "$(cmd main stop)"
 check "slow start: both processes stopped" "no no" "$(alive "$spid") $(alive "$gpid")"
 
+# Both binaries replaced while running: stop must find the old processes, start
+# must switch to the new binaries.
+gw="$(. "$W/pkg/cmd/common"; gateway_bin)"
+replace() { cp -p "$1" "$W/new" && mv -f "$W/new" "$2"; } # new binary, its place
+replace "$W/node.slow" "$bin"
+check "replaced: start the old one" 0 "$(SEERR_START_WAIT=3 cmd main start)"
+spid="$(cat "$W/var/seerr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+replace "$W/node.slow" "$bin"; replace "$gw" "$gw"
+check "replaced: old binary deleted" "$bin \\(deleted\\)" "$(readlink "/proc/$spid/exe")"
+check "replaced: status" 0 "$(cmd main status)"
+check "replaced: start" 0 "$(SEERR_START_WAIT=3 cmd main start)"
+check "replaced: old processes stopped" "no no" "$(alive "$spid") $(alive "$gpid")"
+spid="$(cat "$W/var/seerr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+check "replaced: new Seerr runs" "$bin" "$(readlink "/proc/$spid/exe")"
+check "replaced: new gateway runs" "$gw" "$(readlink "/proc/$gpid/exe")"
+check "healthy: start again" 0 "$(cmd main start)"
+check "healthy: not restarted" "$spid $gpid" "$(cat "$W/var/seerr.pid") $(cat "$W/var/gateway.pid")"
+replace "$W/node.slow" "$bin"; replace "$gw" "$gw"
+check "replaced: stop" 0 "$(cmd main stop)"
+check "replaced: both processes stopped" "no no" "$(alive "$spid") $(alive "$gpid")"
+
 cp -p "$W/node.dead" "$bin"
 check "dead process: start fails" 1 "$(SEERR_START_WAIT=3 cmd main start)"
 check "dead process: reason" "Seerr did not start\\..*" "$(cat "$W/err")"
