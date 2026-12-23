@@ -46,7 +46,7 @@ On a new version, look for new root-relative URLs (`src="/`, `window.open`, `loc
 ## Data
 
 - Shared folder `Seerr` (`CONFIG_DIRECTORY`): `settings.json`, `db/db.sqlite3`, `logs/`, `cache/`.
-- Share missing: `main start` refuses to start, unless `${TRIM_PKGVAR}/db/db.sqlite3` exists (Seerr already runs on the fallback of `data_dir`).
+- Share missing: `main start` refuses to start, unless `${TRIM_PKGVAR}/db/db.sqlite3` exists and the marker `${TRIM_PKGVAR}/data-in-share` does not (Seerr has always run on the fallback of `data_dir`). Each start on the share writes the marker.
 - `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `seerr.out`. At start, a log of more than 5 MB is cut to its last MB, if its component is stopped.
 - Uninstall with "delete the data": `uninstall_callback` empties a folder only if its resolved path is in `/vol<n>/` or `/var/apps/<app>/`, never in `@appcenter`, and is named `Seerr` (shared folder), or `seerr` or `seerr/var` (`TRIM_PKGVAR`).
 - No access to user folders (no `disable_authorization_path`).

@@ -146,23 +146,27 @@ check "running: log left alone" "$before" "$(size "$W/var/seerr.out")"
 check "running: stop" 0 "$(cmd main stop)"
 rm -f "$W/target" "$W/var/seerr.out" "$W/var/gateway.log"
 
-# Shared folder missing: no start on an empty database, unless Seerr already has
-# one in TRIM_PKGVAR.
+# Shared folder missing: no start, unless Seerr has a database in TRIM_PKGVAR and
+# never ran on the share (no marker).
+marker="$W/var/data-in-share"
+marked() { [ -e "$marker" ] && echo yes || echo no; }
 config_dir() { tr '\0' '\n' < "/proc/$(cat "$W/var/seerr.pid")/environ" | sed -n 's/^CONFIG_DIRECTORY=//p'; }
 # node.slow turns into bash when it runs: put it back before each start.
 no_share() { replace "$W/node.slow" "$bin"; TRIM_DATA_SHARE_PATHS="$W/none/$SHARE" SEERR_START_WAIT=3 cmd main start; }
-share_refused() { # name
+share_refused() { # name, db and logs folders in TRIM_PKGVAR (default: none)
   check "$1: start refused" 1 "$(no_share)"
-  check "$1: reason" "The Seerr shared folder is missing\\. Restore it in Files, then start Seerr again\\." "$(cat "$W/err")"
+  check "$1: reason" 'The Seerr shared folder is missing\. Check that its disk or volume is back and that the folder is still named "Seerr", then start Seerr again\.' "$(cat "$W/err")"
   check "$1: nothing runs" "" "$(running)"
   check "$1: status" 3 "$(cmd main status)"
-  check "$1: no data folder created" "no no" "$([ -e "$W/var/db" ] && echo yes || echo no) $([ -e "$W/var/logs" ] && echo yes || echo no)"
+  check "$1: no data folder created" "${2:-no no}" "$([ -e "$W/var/db" ] && echo yes || echo no) $([ -e "$W/var/logs" ] && echo yes || echo no)"
 }
-rm -f "$W/err"
+rm -f "$W/err" "$marker" # the starts above were on the share
 share_refused "no share"
+check "no share: no marker" no "$(marked)"
 replace "$W/node.slow" "$bin"
 check "share present: start" 0 "$(SEERR_START_WAIT=3 cmd main start)"
 check "share present: data in the share" "$W/share/$SHARE" "$(config_dir)"
+check "share present: marker written" yes "$(marked)"
 # Seerr died, its gateway still runs: the refusal stops it too.
 spid="$(cat "$W/var/seerr.pid")" gpid="$(cat "$W/var/gateway.pid")"
 kill -KILL "$spid"
@@ -171,6 +175,9 @@ check "no share, gateway left: only the gateway runs" "$gpid" "$(running)"
 rm -f "$W/err"
 share_refused "no share, gateway left"
 mkdir "$W/var/db" && touch "$W/var/db/db.sqlite3"
+rm -f "$W/err"
+share_refused "no share, leftover database in TRIM_PKGVAR" "yes no"
+rm -f "$marker"
 check "no share, database in TRIM_PKGVAR: start" 0 "$(no_share)"
 check "no share, database in TRIM_PKGVAR: status" 0 "$(cmd main status)"
 check "no share, database in TRIM_PKGVAR: used" "$W/var" "$(config_dir)"
@@ -178,6 +185,10 @@ check "no share, database in TRIM_PKGVAR: the gateway answers" 502 "$(wait_code 
 check "no share, database in TRIM_PKGVAR: stop" 0 "$(cmd main stop)"
 rm -f "$W/var/db/db.sqlite3"
 rmdir "$W/var/db" "$W/var/logs"
+replace "$W/node.slow" "$bin"
+check "share path with a trailing slash: start" 0 "$(TRIM_DATA_SHARE_PATHS="$W/share/$SHARE/" SEERR_START_WAIT=3 cmd main start)"
+check "share path with a trailing slash: data in the share" "$W/share/$SHARE" "$(config_dir)"
+check "share path with a trailing slash: stop" 0 "$(cmd main stop)"
 
 mv -f "$W/node.real" "$bin"
 rm -f "$W/err"

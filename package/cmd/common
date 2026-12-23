@@ -44,6 +44,7 @@ data_dir() {
   IFS=: read -ra shares <<< "${TRIM_DATA_SHARE_PATHS:-}"
   for d in "${shares[@]}" \
     "/var/apps/${TRIM_APPNAME:-seerr}/shares/Seerr" "/var/apps/${TRIM_APPNAME:-seerr}/share/Seerr"; do
+    d="${d%/}"
     case "$d" in */Seerr) [ -d "$d" ] && { echo "$d"; return; } ;; esac
   done
   echo "${TRIM_PKGVAR}"
