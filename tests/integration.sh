@@ -146,6 +146,39 @@ check "running: log left alone" "$before" "$(size "$W/var/seerr.out")"
 check "running: stop" 0 "$(cmd main stop)"
 rm -f "$W/target" "$W/var/seerr.out" "$W/var/gateway.log"
 
+# Shared folder missing: no start on an empty database, unless Seerr already has
+# one in TRIM_PKGVAR.
+config_dir() { tr '\0' '\n' < "/proc/$(cat "$W/var/seerr.pid")/environ" | sed -n 's/^CONFIG_DIRECTORY=//p'; }
+# node.slow turns into bash when it runs: put it back before each start.
+no_share() { replace "$W/node.slow" "$bin"; TRIM_DATA_SHARE_PATHS="$W/none/$SHARE" SEERR_START_WAIT=3 cmd main start; }
+share_refused() { # name
+  check "$1: start refused" 1 "$(no_share)"
+  check "$1: reason" "The Seerr shared folder is missing\\. Restore it in Files, then start Seerr again\\." "$(cat "$W/err")"
+  check "$1: nothing runs" "" "$(running)"
+  check "$1: status" 3 "$(cmd main status)"
+  check "$1: no data folder created" "no no" "$([ -e "$W/var/db" ] && echo yes || echo no) $([ -e "$W/var/logs" ] && echo yes || echo no)"
+}
+rm -f "$W/err"
+share_refused "no share"
+replace "$W/node.slow" "$bin"
+check "share present: start" 0 "$(SEERR_START_WAIT=3 cmd main start)"
+check "share present: data in the share" "$W/share/$SHARE" "$(config_dir)"
+# Seerr died, its gateway still runs: the refusal stops it too.
+spid="$(cat "$W/var/seerr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+kill -KILL "$spid"
+for _ in {1..50}; do [ "$(running)" = "$gpid" ] && break; sleep 0.2; done
+check "no share, gateway left: only the gateway runs" "$gpid" "$(running)"
+rm -f "$W/err"
+share_refused "no share, gateway left"
+mkdir "$W/var/db" && touch "$W/var/db/db.sqlite3"
+check "no share, database in TRIM_PKGVAR: start" 0 "$(no_share)"
+check "no share, database in TRIM_PKGVAR: status" 0 "$(cmd main status)"
+check "no share, database in TRIM_PKGVAR: used" "$W/var" "$(config_dir)"
+check "no share, database in TRIM_PKGVAR: the gateway answers" 502 "$(wait_code 502 sock "http://x$PREFIX/")"
+check "no share, database in TRIM_PKGVAR: stop" 0 "$(cmd main stop)"
+rm -f "$W/var/db/db.sqlite3"
+rmdir "$W/var/db" "$W/var/logs"
+
 mv -f "$W/node.real" "$bin"
 rm -f "$W/err"
 check "port missing from the form" 0 "$(cmd config_callback)"

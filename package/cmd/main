@@ -5,6 +5,13 @@ start_seerr() {
   pid_of seerr >/dev/null && return 0
   port_in_use "$SEERR_PORT" && fail "Port $SEERR_PORT is already used and Seerr needs it. An old Seerr may still be running, or another app uses this port: stop that app or restart the NAS, then start Seerr again."
   local data; data="$(data_dir)"
+  # Share missing and no database in the fallback folder: do not start on an empty
+  # Seerr, whose first visitor becomes administrator. Seerr is not running here,
+  # its gateway may still be.
+  if [ "$data" = "${TRIM_PKGVAR}" ] && [ ! -e "$data/db/db.sqlite3" ]; then
+    stop_one gateway
+    fail "The Seerr shared folder is missing. Restore it in Files, then start Seerr again."
+  fi
   mkdir -p "$data/db" "$data/logs" || fail "Cannot write to $data."
   # Links that Next.js needs to its modules (made by build.sh, a package cannot
   # hold symlinks).
