@@ -4,6 +4,7 @@ Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo 
 
 ## Conventions
 
+- Issues written by Claude (open, comment, close, reopen) go through `.github/workflows/issue.yml`, so that they come from `github-actions[bot]` and not from the owner: `gh workflow run issue.yml -f action=open -f title="..." -F body=@text.md`, or `-f action=comment|close|reopen -f number=N`. Never `gh issue create`, `comment` or `close` with the owner's account.
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (`.gitattributes`; scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
 - Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/seerr.fpk` only if everything passes. No previews: a version goes straight to a release.
