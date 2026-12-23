@@ -70,6 +70,17 @@ drop_symlinks() {
   return 0
 }
 
+# Keep only the last MB of a log of more than 5 MB. Only for a stopped component:
+# a running one would go on writing to the old file.
+trim_log() {
+  local log="$1" size
+  [ -f "$log" ] && [ ! -L "$log" ] && [ -w "$(dirname "$log")" ] || return 0
+  size="$(stat -c %s "$log" 2>/dev/null)"
+  [ "${size:-0}" -gt 5242880 ] || return 0
+  tail -c 1048576 "$log" | safe_write "$log"
+  return 0
+}
+
 setting() { sed -n "s/^$1=//p" "${SETTINGS}" 2>/dev/null; }
 
 port_in_use() {

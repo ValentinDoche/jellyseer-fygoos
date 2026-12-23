@@ -72,6 +72,8 @@ case "$1" in
     drop_symlinks "${TRIM_PKGVAR}/gateway.log" "${TRIM_PKGVAR}/seerr.out"
     stop_replaced gateway
     stop_replaced seerr
+    pid_of seerr >/dev/null || trim_log "${TRIM_PKGVAR}/seerr.out"
+    pid_of gateway >/dev/null || trim_log "${TRIM_PKGVAR}/gateway.log"
     start_seerr
     start_gateway
     ;;
