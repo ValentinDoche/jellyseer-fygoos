@@ -135,6 +135,11 @@ check "API without the prefix" 200 "$(code "http://127.0.0.1:$PORT/api/v1/status
 # The only page the service worker opens (click on a notification): relative to sw.js.
 sw="$(curl -s -m 5 --unix-socket "$W/app/app.sock" "http://x$PREFIX/sw.js")"
 check "notification opens under the prefix" "1 1" "$(grep -c 'openWindow(' <<< "$sw") $(grep -cF "openWindow(notificationData.actionUrl.replace(/^\//, ''))" <<< "$sw")"
+location() { curl -s -m 5 -o /dev/null -D - "$@" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p'; }
+check "API docs redirect, socket" "$PREFIX/api-docs/" "$(location --unix-socket "$W/app/app.sock" "http://x$PREFIX/api-docs")"
+check "API docs redirect, port" "$PREFIX/api-docs/" "$(location "http://127.0.0.1:$PORT$PREFIX/api-docs")"
+check "API docs redirect, port without the prefix" "$PREFIX/api-docs/" "$(location "http://127.0.0.1:$PORT/api-docs")"
+check "API docs page" 200 "$(sock "http://x$PREFIX/api-docs/")"
 check "database in the shared folder" yes "$([ -s "$W/share/$SHARE/db/db.sqlite3" ] && echo yes || echo no)"
 check "CSP header" 1 "$(curl -s -m 5 -o /dev/null -D - -H 'Accept: text/html' --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | grep -ci '^content-security-policy:')"
 check "desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"

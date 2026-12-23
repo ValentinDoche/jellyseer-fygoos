@@ -45,16 +45,17 @@ index 459985d..ab1501a 100644
    },
    false
 diff --git a/server/index.ts b/server/index.ts
-index cce36c9..4eee7b8 100644
+index cce36c9..1bd58e8 100644
 --- a/server/index.ts
 +++ b/server/index.ts
-@@ -171,6 +171,20 @@ app
+@@ -171,6 +171,23 @@ app
      if (settings.network.trustProxy) {
        server.enable('trust proxy');
      }
 +    // FygoOS package: the API and image routes also answer under the gateway
 +    // prefix; Next.js handles it for the pages (basePath). originalUrl too: the
-+    // OpenAPI validator matches on it.
++    // OpenAPI validator matches on it. Not for the API docs: their redirect to
++    // /api-docs/ is built from originalUrl and must keep the prefix.
 +    server.use((req, _res, next) => {
 +      req.url = req.url
 +        .replace(
@@ -63,7 +64,9 @@ index cce36c9..4eee7b8 100644
 +        )
 +        // FygoOS opens /app/seerr/, which Next.js would redirect.
 +        .replace(/^\/app\/seerr\/(?=\?|$)/, '/app/seerr');
-+      req.originalUrl = req.url;
++      if (!/^\/api-docs([/?]|$)/.test(req.url)) {
++        req.originalUrl = req.url;
++      }
 +      next();
 +    });
      server.use(cookieParser());
