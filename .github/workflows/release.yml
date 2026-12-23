@@ -68,6 +68,7 @@ jobs:
       # the app as its own user. Keep the same command in test-arm64.
       - name: Integration test (Debian 12)
         run: |
+          for i in 1 2 3; do docker pull -q debian:12 && break; [ "$i" -lt 3 ] || exit 1; sleep 10; done
           docker run --rm --init -e GITHUB_ACTIONS -v "$PWD:/repo:ro" -w /repo debian:12 bash -ec '
             apt-get -qq -o Acquire::Retries=3 update
             apt-get -qq -o Acquire::Retries=3 install -y --no-install-recommends curl hostname iproute2 > /dev/null
@@ -95,6 +96,7 @@ jobs:
 
       - name: Integration test (Debian 12, same command as in test)
         run: |
+          for i in 1 2 3; do docker pull -q debian:12 && break; [ "$i" -lt 3 ] || exit 1; sleep 10; done
           docker run --rm --init -e GITHUB_ACTIONS -v "$PWD:/repo:ro" -w /repo debian:12 bash -ec '
             apt-get -qq -o Acquire::Retries=3 update
             apt-get -qq -o Acquire::Retries=3 install -y --no-install-recommends curl hostname iproute2 > /dev/null
