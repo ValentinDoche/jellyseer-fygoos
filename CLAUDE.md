@@ -58,9 +58,10 @@ bash tests/integration.sh
 ```
 
 - `tests/integration.sh` rewrites the line of `uninstall_callback` that lists the allowed roots, to test the deletions in a temporary folder: change the two together.
+- `tests/integration.sh` needs ports 15055, 15056, 15057 and 45055 free, and the commands `curl`, `ss` and `hostname`. Wait with `wait_code`, not with a fixed `sleep`.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up only processes you start.
 - CSP: test pages in a browser on the WSL port and look for `csp` lines in `gateway.log`.
-- CI runs the integration test on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`); both must pass before a release.
+- CI runs the integration test in a `debian:12` container (the glibc of FygoOS), on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, the only ARM64 test); both must pass before a release. Keep `docker run --init`: a stopped process left as a zombie would look alive to the stop checks. A new command used by `tests/integration.sh` may need its package in the two `apt-get install` lines of `release.yml`.
 - CI tests on FygoOS in an x86-64 VM: install on 1.2.1010 (`os_min_version`), then on the latest FygoOS a new install, the upgrade from the previous release, the window, the port, External access. Screens: artifact `fygoos-screens`.
 
 ## README
