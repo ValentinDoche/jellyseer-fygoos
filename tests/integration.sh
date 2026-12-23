@@ -6,8 +6,9 @@
 set -u
 APP=seerr PREFIX=/app/seerr PORT=15055 SHARE=Seerr OK="200|307" # 307: Seerr setup redirect
 PKG="${1:-dist/seerr.fpk}"
+BUSY=$((PORT + 2)) # a port taken by another program
 W="$(mktemp -d)" && [ -n "$W" ] || exit 1
-fails=0
+fails=0 other=""
 
 # In GitHub Actions, also show the failure on the run's page.
 note() { [ -z "${GITHUB_ACTIONS:-}" ] || echo "::error::$(echo "$1" | head -c 3000 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; }
@@ -33,11 +34,22 @@ running() {
 }
 cleanup() {
   local pid
+  other_stop
   bash "$W/pkg/cmd/main" stop >/dev/null 2>&1
   for pid in $(running); do kill -KILL "$pid" 2>/dev/null; done
   rm -rf "$W"
 }
 trap cleanup EXIT
+# Another program that listens on a port: Node.js under another path, so that the
+# scripts do not take it for Seerr.
+other_start() { # port
+  ln -f "$bin" "$W/other"
+  "$W/other" -e 'require("net").createServer(c => c.destroy()).listen(+process.argv[1], "127.0.0.1")' "$1" 2>/dev/null &
+  other=$!
+  for _ in {1..50}; do [ "$(listening "$1")" = yes ] && break; sleep 0.2; done
+  check "another program listens on $1" "yes yes" "$(alive "$other") $(listening "$1")"
+}
+other_stop() { [ -z "$other" ] || { kill "$other"; wait "$other"; other=""; } 2>/dev/null; }
 
 mkdir -p "$W/pkg" "$W/app" "$W/var"
 tar -xzf "$PKG" -C "$W/pkg" && tar -xzf "$W/pkg/app.tgz" -C "$W/app" || { echo "FAIL cannot extract $PKG"; exit 1; }
@@ -49,11 +61,14 @@ fi
 lan="$(hostname -I | awk '{print $1}')"
 cmd() { bash "$W/pkg/cmd/$1" "${@:2}" >/dev/null 2>&1; echo $?; }
 alive() { kill -0 "$1" 2>/dev/null && echo yes || echo no; }
+saved() { tr '\n' ' ' < "$W/var/settings"; }
+entry() { grep -oE '"(type|port)": "[^"]*"' "$W/app/ui/config" | tr -d '"' | tr '\n' ' '; }
 listening() { ss -Hltn "( sport = :$1 )" | grep -q . && echo yes || echo no; }
 
 check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
 
+cp "$W/app/ui/config" "$W/entry.package"
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
 # --- Start and stop, with a fake program in place of Seerr's Node.js.
 bin="$(. "$W/pkg/cmd/common"; seerr_bin)"
@@ -173,6 +188,18 @@ check "localhost port still answers" "$OK" "$(wait_code "$OK" code "http://127.0
 check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
+other_start "$BUSY"
+before="$(saved)"
+refused() { # port, message
+  rm -f "$W/err"
+  check "port $1 refused" 1 "$(wizard_port=$1 wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+  check "port $1: reason" "$2" "$(cat "$W/err")"
+  check "port $1: settings kept" "$before" "$(saved)"
+  check "port $1: desktop entry kept" "type: iframe " "$(entry)"
+}
+refused "$BUSY" "Port $BUSY is already used on the NAS\\..*"
+refused 45055 "Port 45055 is used internally by Seerr\\..*"
+other_stop
 echo keep > "$W/target"
 mv "$W/var/settings" "$W/settings.bak" && ln -s "$W/target" "$W/var/settings"
 # A free port: the gateway still listens on $PORT, refused before any write.
@@ -200,6 +227,49 @@ check "start after stop: new processes" yes "$([ "$(cat "$W/var/seerr.pid")" != 
 check "start after stop: socket answers" "$OK" "$(wait_code "$OK" sock "http://x$PREFIX/")"
 check "stop again" 0 "$(cmd main stop)"
 check "stop again: nothing runs" "" "$(running)"
+
+# Seerr's internal port taken by another program: no start, and the reason.
+other_start 45055
+rm -f "$W/err"
+check "port 45055 taken: start fails" 1 "$(cmd main start)"
+check "port 45055 taken: reason" "Port 45055 is already used and Seerr needs it\\..*" "$(cat "$W/err")"
+check "port 45055 taken: nothing started" "" "$(running)"
+check "port 45055 taken: status" 3 "$(cmd main status)"
+check "port 45055 taken: the other program still runs" yes "$(alive "$other")"
+other_stop
+
+# Upgrade: the new package brings its own desktop entry, upgrade_callback puts
+# the user's one back.
+upgrade() { # name, desktop entry of the package, expected entry
+  local before; before="$(saved)"
+  cp "$2" "$W/app/ui/config"
+  check "upgrade, $1" 0 "$(cmd upgrade_callback)"
+  check "upgrade, $1: desktop entry" "$3" "$(entry)"
+  check "upgrade, $1: settings kept" "$before" "$(saved)"
+}
+check "New browser tab saved" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+cp "$W/app/ui/config" "$W/entry.tab"
+upgrade "tab" "$W/entry.package" "type: url port: $PORT "
+# The mode stays saved without External access, but only a window can work.
+check "External access off saved" 0 "$(wizard_port=$PORT wizard_port_access=false cmd config_callback)"
+check "New browser tab still saved" "port_access=false port=$PORT open_mode=tab " "$(saved)"
+upgrade "External access off" "$W/entry.tab" "type: iframe "
+mv "$W/var/settings" "$W/settings.bak"
+cp "$W/entry.package" "$W/app/ui/config"
+check "upgrade, no settings" 0 "$(cmd upgrade_callback)"
+check "upgrade, no settings: desktop entry of the package" same "$(cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed)"
+mv "$W/settings.bak" "$W/var/settings"
+
+# The user's port taken by another program at start: the window still works, and
+# the gateway takes the port once it is free.
+other_start "$PORT"
+rm -f "$W/var/gateway.log"
+check "port $PORT taken: start" 0 "$(cmd main start)"
+check "port $PORT taken: socket answers" "$OK" "$(wait_code "$OK" sock "http://x$PREFIX/")"
+check "port $PORT taken: logged" 1 "$(grep -c "cannot listen on 127\.0\.0\.1:$PORT: .*address already in use" "$W/var/gateway.log")"
+other_stop
+check "port $PORT free again: it answers" "$OK" "$(wait_code "$OK" code "http://127.0.0.1:$PORT$PREFIX/")"
+check "port $PORT free again: stop" 0 "$(cmd main stop)"
 
 # ---- Uninstall: keep or delete the data ----
 # The script only deletes in /vol<n> and /var/apps. The deletions are tested on a
