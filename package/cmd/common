@@ -106,7 +106,8 @@ JSON
 # Save the wizard values for the gateway, which re-reads them every 5 s, then
 # update the desktop entry.
 write_settings() {
-  local access="false" port="${wizard_port:-5055}" mode="window"
+  local access="false" port="${wizard_port:-$(setting port)}" mode="window"
+  port="${port:-5055}"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
   [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
   case "$port" in

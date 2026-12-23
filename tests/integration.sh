@@ -85,6 +85,8 @@ check "dead process: status" 3 "$(cmd main status)"
 
 mv -f "$W/node.real" "$bin"
 rm -f "$W/err"
+check "port missing from the form" 0 "$(cmd config_callback)"
+check "port missing from the form: saved port kept" "$PORT" "$(sed -n 's/^port=//p' "$W/var/settings")"
 # --- End of start and stop.
 
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || { dump; note "$(dump | tail -n 40)"; }
