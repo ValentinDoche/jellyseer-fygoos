@@ -11,7 +11,7 @@ index e71445b..1013251 100644
      commitTag: process.env.COMMIT_TAG || 'local',
      unsafeDoNotUseDemo: process.env.UNSAFE_DO_NOT_USE_DEMO,
 diff --git a/public/sw.js b/public/sw.js
-index 459985d..8cc42e4 100644
+index 459985d..ab1501a 100644
 --- a/public/sw.js
 +++ b/public/sw.js
 @@ -6,7 +6,7 @@
@@ -23,7 +23,7 @@ index 459985d..8cc42e4 100644
  
  self.addEventListener('install', (event) => {
    event.waitUntil(
-@@ -137,11 +137,11 @@ self.addEventListener(
+@@ -137,17 +137,17 @@ self.addEventListener(
      event.notification.close();
  
      if (event.action === 'approve') {
@@ -37,6 +37,13 @@ index 459985d..8cc42e4 100644
          method: 'POST',
        });
      }
+ 
+     if (notificationData.actionUrl) {
+-      clients.openWindow(notificationData.actionUrl);
++      clients.openWindow(notificationData.actionUrl.replace(/^\//, ''));
+     }
+   },
+   false
 diff --git a/server/index.ts b/server/index.ts
 index cce36c9..4eee7b8 100644
 --- a/server/index.ts

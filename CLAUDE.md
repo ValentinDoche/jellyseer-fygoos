@@ -33,7 +33,7 @@ Seerr (formerly Jellyseerr) packaged for FygoOS (fnOS), native, no Docker. Repo 
 
 Seerr has no base URL setting. The patch sets Next.js `basePath: '/app/seerr'` (pages, links, assets) and prefixes what Next.js does not: axios `baseURL` in the browser, `CachedImage`, logos, PWA links, server redirects in `_app.tsx`, the service worker, the Plex popup. In `server/index.ts`, `/app/seerr/{api,api-docs,imageproxy,avatarproxy}` is stripped before the routes; both forms work. `/app/seerr/` (what FygoOS opens) is served as `/app/seerr`, because Next.js answers it with a 308 redirect.
 
-On a new version, look for new root-relative URLs (`src="/`, `window.open`, `location.href`, `Location:`) in `src/`.
+On a new version, look for new root-relative URLs (`src="/`, `window.open`, `location.href`, `Location:`, `openWindow`) in `src/` and `public/sw.js`.
 
 ## Access: socket, port, External access, Window / New tab
 
