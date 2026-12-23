@@ -21,6 +21,9 @@ PKG_VERSION="$(sed -n 's/^version=//p' package/manifest)"
 VERSION="${PKG_VERSION%-*}"
 SEERR_COMMIT=18a90b4ed962cc56abc9087e305da5c18a3c7275 # tag v3.5.2
 NODE_VERSION=22.23.5 # the one of Seerr's Dockerfile
+# linux-arm64 and linux-x64 .tar.xz, from https://nodejs.org/dist/v<version>/SHASUMS256.txt
+NODE_SHA256_ARM64=2babb9eb5264860d540849f4b064a6fbdebcdc323657d9d382ce23d313fd5e09
+NODE_SHA256_X64=cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8
 ZIG_VERSION=0.17.1 # compiles sqlite3
 ZIG_SHA256=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
 
@@ -42,12 +45,12 @@ app="$stage/app/seerr"
 mkdir -p "$stage/app/bin" "$stage/app/licenses" "$app"
 
 # Node.js for both architectures; the x86-64 one also runs the build.
-fetch "https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt" "node-$NODE_VERSION-SHASUMS256.txt"
 for pair in arm64:arm64 x64:amd64; do
   upstream="${pair%%:*}" arch="${pair##*:}"
+  case "$upstream" in arm64) sha256="$NODE_SHA256_ARM64" ;; x64) sha256="$NODE_SHA256_X64" ;; esac
   file="node-v$NODE_VERSION-linux-$upstream.tar.xz"
   fetch "https://nodejs.org/dist/v$NODE_VERSION/$file" "$file"
-  (cd "$CACHE" && grep " $file\$" "node-$NODE_VERSION-SHASUMS256.txt" | sha256sum -c --quiet -)
+  echo "$sha256  $CACHE/$file" | sha256sum -c --quiet -
   mkdir -p "$stage/app/node-$arch/bin"
   tar -xJf "$CACHE/$file" -C "$stage/app/node-$arch" --strip-components=1 \
     "${file%.tar.xz}/bin/node" "${file%.tar.xz}/LICENSE"
