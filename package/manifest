@@ -1,5 +1,5 @@
 appname=seerr
-version=3.5.2-8
+version=3.5.2-9
 display_name=Seerr
 desc=<p>Media requests and discovery for Jellyfin, Plex and Emby (formerly Jellyseerr): your users ask for movies and series, Radarr and Sonarr get them.</p><p><br><a href="https://github.com/ValentinDoche/jellyseer-fygoos">Package repository</a></p>
 source=thirdparty
@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=seerr.main
 checkport=false
 ctl_stop=true
-changelog=Seerr 3.5.2. Fixes: When its shared folder is missing, Seerr no longer starts on an empty database: an error message says what to check. A shared folder path ending with a slash is recognized.
+changelog=Seerr 3.5.2. Features: While Seerr is not answering yet, the waiting page reloads by itself every 5 seconds in a browser, no need to reload it by hand. Core: Shared gateway gateway-fygoos v1.3.0.

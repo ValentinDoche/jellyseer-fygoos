@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.5.2-9
+
+Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
+
+### Features
+
+- While Seerr is not answering yet, the waiting page reloads by itself every 5 seconds in a browser, no need to reload it by hand. ([bcc658e](https://github.com/ValentinDoche/jellyseer-fygoos/commit/bcc658e), [3ab9bd8](https://github.com/ValentinDoche/jellyseer-fygoos/commit/3ab9bd8))
+
+### Core
+
+- Shared gateway gateway-fygoos v1.3.0. ([bcc658e](https://github.com/ValentinDoche/jellyseer-fygoos/commit/bcc658e))
+
 ## 3.5.2-8
 
 Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
