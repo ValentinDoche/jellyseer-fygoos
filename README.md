@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/jellyseer-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
-<img src="docs/screenshots/hero-3.5.2-7.png" width="860" alt="FygoOS desktop with Seerr open in a window">
+<img src="docs/screenshots/hero-3.5.2-8.png" width="860" alt="FygoOS desktop with Seerr open in a window">
 
 </div>
 
@@ -40,8 +40,8 @@ These are the default ports. Leave **Use SSL** off.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install-3.5.2-7.png" alt="Install form of Seerr, with the port and External access"></td>
-    <td width="50%"><img src="docs/screenshots/app-center-3.5.2-7.png" alt="Page of Seerr in the App Center, with the Open and App Settings buttons"></td>
+    <td width="50%"><img src="docs/screenshots/install-3.5.2-8.png" alt="Install form of Seerr, with the port and External access"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-3.5.2-8.png" alt="Page of Seerr in the App Center, with the Open and App Settings buttons"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -65,7 +65,7 @@ To let other people send requests, go to **App Center → Installed → Seerr �
 
 <div align="center">
 
-<img src="docs/screenshots/settings-3.5.2-7.png" width="640" alt="Settings tab of Seerr in App Settings: port, External access and what the desktop icon opens, with the Edit button">
+<img src="docs/screenshots/settings-3.5.2-8.png" width="640" alt="Settings tab of Seerr in App Settings: port, External access and what the desktop icon opens, with the Edit button">
 
 <sub>Click <b>Edit</b> to turn on External access</sub>
 
