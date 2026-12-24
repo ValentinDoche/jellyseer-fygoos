@@ -64,6 +64,7 @@ bash tests/integration.sh
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up only processes you start.
 - CSP: test pages in a browser on the WSL port and look for `csp` lines in `gateway.log`.
 - CI runs the integration test in a `debian:12` container (the glibc of FygoOS), on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, the only ARM64 test); both must pass before a release. Keep `docker run --init`: a stopped process left as a zombie would look alive to the stop checks. A new command used by `tests/integration.sh` may need its package in the two `apt-get install` lines of `release.yml`.
+- The `debian:12` image is pinned by digest (`DEBIAN_IMAGE` in `release.yml`), nothing updates it: refresh it by hand, with the digest of the multi-architecture index.
 - CI tests on FygoOS in an x86-64 VM: install on 1.2.1010 (`os_min_version`), then on the latest FygoOS a new install, the upgrade from the previous release, the window, the port, External access. Screens: artifact `fygoos-screens`.
 
 ## README
