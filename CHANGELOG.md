@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.5.2-8
+
+Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
+
+### Fixes
+
+- When its shared folder is missing, Seerr no longer starts on an empty database: an error message says what to check. ([4a52ea7](https://github.com/ValentinDoche/jellyseer-fygoos/commit/4a52ea7), [24c206f](https://github.com/ValentinDoche/jellyseer-fygoos/commit/24c206f), [a0fac29](https://github.com/ValentinDoche/jellyseer-fygoos/commit/a0fac29))
+- A shared folder path ending with a slash is recognized. ([24c206f](https://github.com/ValentinDoche/jellyseer-fygoos/commit/24c206f))
+
+### CI/CD
+
+- The Debian 12 image of the integration test is pinned by digest, the same for every release until it is refreshed by hand. ([215ad9c](https://github.com/ValentinDoche/jellyseer-fygoos/commit/215ad9c))
+
 ## 3.5.2-7
 
 Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
