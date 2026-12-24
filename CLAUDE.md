@@ -58,6 +58,7 @@ FNPACK=/path/to/fnpack WORK=~/seerr-build bash build.sh   # WORK: a Linux disk i
 bash tests/integration.sh
 ```
 
+- `build.sh` needs, besides `FNPACK`, the commands `git`, `curl`, `tar`, `xz`, `gzip`, `go` (version in `src/go.mod`) and `python` (3, under that name). It downloads Node.js, pnpm and Zig itself.
 - `tests/integration.sh` rewrites the line of `uninstall_callback` that lists the allowed roots, to test the deletions in a temporary folder: change the two together.
 - `tests/integration.sh` needs ports 15055, 15056, 15057 and 45055 free, and the commands `curl`, `ss` and `hostname`. Wait with `wait_code`, not with a fixed `sleep`.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up only processes you start.
