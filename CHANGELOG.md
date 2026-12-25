@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.5.2-10
+
+Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
+
+### Fixes
+
+- The setting "Desktop icon opens" is removed, it had no effect on FygoOS 1.2.1202: the desktop icon always opens the FygoOS window. With External access on, the address with the port still opens in a browser. ([5929705](https://github.com/ValentinDoche/jellyseer-fygoos/commit/5929705))
+
 ## 3.5.2-9
 
 Seerr 3.5.2 ([upstream release notes](https://github.com/seerr-team/seerr/releases/tag/v3.5.2)).
