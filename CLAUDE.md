@@ -40,6 +40,7 @@ On a new version, look for new root-relative URLs (`src="/`, `window.open`, `loc
 - Seerr listens on `127.0.0.1:45055` (`HOST`, `PORT`). The gateway listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 5055): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
 - Gateway flags: `-csp enforce`, `-unavailable`. No `-theme`: Seerr is dark only.
 - Settings, `safe_write`, forms: same as the other packages (`cmd/common`, `wizard/`).
+- FygoOS also runs `install_callback` during an upgrade, with `TRIM_APP_STATUS=UPGRADE` and no form values: it then leaves an existing settings file untouched (writing it would turn External access off). The FygoOS test of the CI refuses a release that changes a byte of it.
 - Desktop entry: always the FygoOS window, as packaged in `app/ui/config`; the scripts never rewrite it.
 - `main start` waits up to 90 s for Seerr (`SEERR_START_WAIT` changes it, for the tests), then returns 0 if the process is still alive: the gateway shows its waiting message until Seerr answers (in a browser, a page that reloads by itself since gateway-fygoos v1.3.0).
 - Admin-only desktop entry (`allUsers:false`, `accessPerm:readonly`).
@@ -61,7 +62,7 @@ bash tests/integration.sh
 
 - `build.sh` needs, besides `FNPACK`, the commands `git`, `curl`, `tar`, `xz`, `gzip`, `go` (version in `src/go.mod`) and `python` (3, under that name). It downloads Node.js, pnpm and Zig itself.
 - `tests/integration.sh` rewrites the line of `uninstall_callback` that lists the allowed roots, to test the deletions in a temporary folder: change the two together.
-- `tests/integration.sh` needs ports 15055, 15056, 15057 and 45055 free, and the commands `curl`, `ss` and `hostname`. Wait with `wait_code`, not with a fixed `sleep`.
+- `tests/integration.sh` needs ports 5055, 15055, 15056, 15057 and 45055 free, and the commands `curl`, `ss` and `hostname`. Wait with `wait_code`, not with a fixed `sleep`.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up only processes you start.
 - CSP: test pages in a browser on the WSL port and look for `csp` lines in `gateway.log`.
 - CI runs the integration test in a `debian:12` container (the glibc of FygoOS), on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, the only ARM64 test); both must pass before a release. Keep `docker run --init`: a stopped process left as a zombie would look alive to the stop checks. A new command used by `tests/integration.sh` may need its package in the two `apt-get install` lines of `release.yml`.

@@ -289,8 +289,17 @@ other_stop
 
 # Upgrade from a version that had the "Desktop icon opens" setting: the desktop
 # entry stays the one of the package, and the old value goes at the next save.
+# FygoOS also runs install_callback, without the form values: not a byte of the
+# settings may change.
 printf 'port_access=true\nport=%s\nopen_mode=tab\n' "$PORT" > "$W/var/settings"
 before="$(saved)"
+cp "$W/var/settings" "$W/settings.before"
+check "upgrade: install_callback" 0 "$(TRIM_APP_STATUS=UPGRADE cmd install_callback)"
+check "upgrade: install_callback leaves the settings untouched" same "$(cmp -s "$W/settings.before" "$W/var/settings" && echo same || echo "changed: $(saved)")"
+rm -f "$W/var/settings"
+check "upgrade without settings: install_callback" 0 "$(TRIM_APP_STATUS=UPGRADE cmd install_callback)"
+check "upgrade without settings: defaults written" "port_access=false port=5055 " "$(saved)"
+cp "$W/settings.before" "$W/var/settings"
 entry_kept() { cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed; }
 check "upgrade" 0 "$(cmd upgrade_callback)"
 check "upgrade: desktop entry of the package" same "$(entry_kept)"
