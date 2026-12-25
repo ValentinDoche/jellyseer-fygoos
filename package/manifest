@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=seerr.main
 checkport=false
 ctl_stop=true
-changelog=Seerr 3.5.2. Fixes: The setting "Desktop icon opens" is removed, it had no effect on FygoOS 1.2.1202: the desktop icon always opens the FygoOS window. With External access on, the address with the port still opens in a browser.
+changelog=Seerr 3.5.2. Fixes: An update no longer turns External access off. The setting "Desktop icon opens" is removed, it had no effect on FygoOS 1.2.1202: the desktop icon always opens the FygoOS window.
