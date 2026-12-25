@@ -42,7 +42,7 @@ On a new version, look for new root-relative URLs (`src="/`, `window.open`, `loc
 - Settings, `safe_write`, forms: same as the other packages (`cmd/common`, `wizard/`).
 - FygoOS also runs `install_callback` during an upgrade, with `TRIM_APP_STATUS=UPGRADE` and no form values: it then leaves an existing settings file untouched (writing it would turn External access off). The FygoOS test of the CI refuses a release that changes a byte of it.
 - Desktop entry: always the FygoOS window, as packaged in `app/ui/config`; the scripts never rewrite it.
-- `main start` waits up to 90 s for Seerr (`SEERR_START_WAIT` changes it, for the tests), then returns 0 if the process is still alive: the gateway shows its waiting message until Seerr answers (in a browser, a page that reloads by itself since gateway-fygoos v1.3.0).
+- `main start` waits up to 90 s for Seerr (`SEERR_START_WAIT` changes it, for the tests), then returns 0 if the process is still alive: the gateway shows its waiting message until Seerr answers (in a browser, a page that reloads by itself since gateway-fygoos v1.4.1).
 - Admin-only desktop entry (`allUsers:false`, `accessPerm:readonly`).
 
 ## Data
