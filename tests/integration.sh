@@ -225,24 +225,23 @@ check "database in the shared folder" yes "$([ -s "$W/share/$SHARE/db/db.sqlite3
 check "CSP header" 1 "$(curl -s -m 5 -o /dev/null -D - -H 'Accept: text/html' --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | grep -ci '^content-security-policy:')"
 check "desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
-check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true cmd config_callback)"
 check "LAN open" "$OK" "$(wait_code "$OK" code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
 
-check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
+check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false cmd config_callback)"
 check "LAN closed again" 000 "$(wait_code 000 code "http://$lan:$PORT$PREFIX/")"
 check "localhost port still answers" "$OK" "$(wait_code "$OK" code "http://127.0.0.1:$PORT$PREFIX/")"
 # The gateway closes the port before it opens it again: the 000 above may come
 # from that gap. Now that the new listener answers, look at the LAN again.
 check "LAN still closed" 000 "$(code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
+check "desktop entry still a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
 other_start "$BUSY"
 before="$(saved)"
 refused() { # port, message
   rm -f "$W/err"
-  check "port $1 refused" 1 "$(wizard_port=$1 wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+  check "port $1 refused" 1 "$(wizard_port=$1 wizard_port_access=true cmd config_callback)"
   check "port $1: reason" "$2" "$(cat "$W/err")"
   check "port $1: settings kept" "$before" "$(saved)"
   check "port $1: desktop entry kept" "type: iframe " "$(entry)"
@@ -288,27 +287,17 @@ check "port 45055 taken: status" 3 "$(cmd main status)"
 check "port 45055 taken: the other program still runs" yes "$(alive "$other")"
 other_stop
 
-# Upgrade: the new package brings its own desktop entry, upgrade_callback puts
-# the user's one back.
-upgrade() { # name, desktop entry of the package, expected entry
-  local before; before="$(saved)"
-  cp "$2" "$W/app/ui/config"
-  check "upgrade, $1" 0 "$(cmd upgrade_callback)"
-  check "upgrade, $1: desktop entry" "$3" "$(entry)"
-  check "upgrade, $1: settings kept" "$before" "$(saved)"
-}
-check "New browser tab saved" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
-cp "$W/app/ui/config" "$W/entry.tab"
-upgrade "tab" "$W/entry.package" "type: url port: $PORT "
-# The mode stays saved without External access, but only a window can work.
-check "External access off saved" 0 "$(wizard_port=$PORT wizard_port_access=false cmd config_callback)"
-check "New browser tab still saved" "port_access=false port=$PORT open_mode=tab " "$(saved)"
-upgrade "External access off" "$W/entry.tab" "type: iframe "
-mv "$W/var/settings" "$W/settings.bak"
-cp "$W/entry.package" "$W/app/ui/config"
-check "upgrade, no settings" 0 "$(cmd upgrade_callback)"
-check "upgrade, no settings: desktop entry of the package" same "$(cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed)"
-mv "$W/settings.bak" "$W/var/settings"
+# Upgrade from a version that had the "Desktop icon opens" setting: the desktop
+# entry stays the one of the package, and the old value goes at the next save.
+printf 'port_access=true\nport=%s\nopen_mode=tab\n' "$PORT" > "$W/var/settings"
+before="$(saved)"
+entry_kept() { cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed; }
+check "upgrade" 0 "$(cmd upgrade_callback)"
+check "upgrade: desktop entry of the package" same "$(entry_kept)"
+check "upgrade: settings kept" "$before" "$(saved)"
+check "save after the upgrade" 0 "$(wizard_port_access=false cmd config_callback)"
+check "save after the upgrade: open_mode gone, port kept" "port_access=false port=$PORT " "$(saved)"
+check "save after the upgrade: desktop entry of the package" same "$(entry_kept)"
 
 # The user's port taken by another program at start: the window still works, and
 # the gateway takes the port once it is free.

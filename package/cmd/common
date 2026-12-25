@@ -90,40 +90,11 @@ port_in_use() {
   ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
 }
 
-# Desktop entry: a FygoOS window through the gateway, or a new browser tab on
-# the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
-# links to target/ui).
-write_entry() {
-  local port="$(setting port)" mode="window"
-  [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
-  local open
-  if [ "$mode" = "tab" ]; then
-    open="\"type\": \"url\", \"protocol\": \"http\", \"port\": \"$port\", \"url\": \"/app/seerr/\""
-  else
-    open="\"type\": \"iframe\", \"protocol\": \"\", \"gatewayPrefix\": \"/app/seerr\", \"gatewaySocket\": \"app.sock\", \"url\": \"/app/seerr/\""
-  fi
-  safe_write "${TRIM_APPDEST}/ui/config" <<JSON || fail "Cannot update the desktop entry."
-{
-  ".url": {
-    "seerr.main": {
-      "title": "Seerr",
-      "icon": "images/icon_{0}.png",
-      $open,
-      "allUsers": false,
-      "control": { "accessPerm": "readonly" }
-    }
-  }
-}
-JSON
-}
-
-# Save the wizard values for the gateway, which re-reads them every 5 s, then
-# update the desktop entry.
+# Save the wizard values for the gateway, which re-reads them every 5 s.
 write_settings() {
-  local access="false" port="${wizard_port:-$(setting port)}" mode="window"
+  local access="false" port="${wizard_port:-$(setting port)}"
   port="${port:-5055}"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
-  [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
   case "$port" in
     ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
   esac
@@ -137,7 +108,6 @@ write_settings() {
   fi
 
   mkdir -p "${TRIM_PKGVAR}" \
-    && printf 'port_access=%s\nport=%s\nopen_mode=%s\n' "$access" "$port" "$mode" | safe_write "${SETTINGS}" \
+    && printf 'port_access=%s\nport=%s\n' "$access" "$port" | safe_write "${SETTINGS}" \
     || fail "Cannot write ${SETTINGS}."
-  write_entry
 }

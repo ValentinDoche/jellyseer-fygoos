@@ -35,11 +35,12 @@ Seerr has no base URL setting. The patch sets Next.js `basePath: '/app/seerr'` (
 
 On a new version, look for new root-relative URLs (`src="/`, `window.open`, `location.href`, `Location:`, `openWindow`) in `src/` and `public/sw.js`.
 
-## Access: socket, port, External access, Window / New tab
+## Access: socket, port, External access, window
 
 - Seerr listens on `127.0.0.1:45055` (`HOST`, `PORT`). The gateway listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 5055): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
 - Gateway flags: `-csp enforce`, `-unavailable`. No `-theme`: Seerr is dark only.
-- Settings, desktop entry, `safe_write`, forms: same as the other packages (`cmd/common`, `wizard/`).
+- Settings, `safe_write`, forms: same as the other packages (`cmd/common`, `wizard/`).
+- Desktop entry: always the FygoOS window, as packaged in `app/ui/config`; the scripts never rewrite it.
 - `main start` waits up to 90 s for Seerr (`SEERR_START_WAIT` changes it, for the tests), then returns 0 if the process is still alive: the gateway shows its waiting message until Seerr answers (in a browser, a page that reloads by itself since gateway-fygoos v1.3.0).
 - Admin-only desktop entry (`allUsers:false`, `accessPerm:readonly`).
 

@@ -65,7 +65,7 @@ To let other people send requests, go to **App Center → Installed → Seerr �
 
 <div align="center">
 
-<img src="docs/screenshots/settings-3.5.2-9.png" width="640" alt="Settings tab of Seerr in App Settings: port, External access and what the desktop icon opens, with the Edit button">
+<img src="docs/screenshots/settings-3.5.2-9.png" width="640" alt="Settings tab of Seerr in App Settings: port and External access, with the Edit button">
 
 <sub>Click <b>Edit</b> to turn on External access</sub>
 
@@ -73,10 +73,9 @@ To let other people send requests, go to **App Center → Installed → Seerr �
 
 ### Other settings
 
-You find these in the same place:
+You find this one in the same place:
 
 - **Port**: 5055 by default. Change it if another app already uses it.
-- **Desktop icon opens**: a FygoOS window, or a new browser tab. A new browser tab needs External access.
 
 ### Links in notifications (optional)
 
@@ -89,7 +88,7 @@ Seerr can send a message, by email or Discord for example, when a movie is avail
 ### Security
 
 - Port 5055 uses HTTP, without encryption. To use Seerr from the internet, put a reverse proxy with HTTPS in front of it.
-- The FygoOS window shares its address with FygoOS, so a security flaw in Seerr could reach your FygoOS session. The package blocks injected scripts to reduce this risk. Opening Seerr in a new tab avoids it.
+- The FygoOS window shares its address with FygoOS, so a security flaw in Seerr could reach your FygoOS session. The package blocks injected scripts to reduce this risk. To avoid it, turn on **External access** and open `http://<NAS IP>:5055` instead.
 - The `Seerr` shared folder contains API keys, including those of Radarr and Sonarr. Only share it with people you trust.
 
 ## Updates
